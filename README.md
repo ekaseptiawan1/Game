@@ -14,13 +14,13 @@ Prototipe game survival pulau 3D untuk Android, dibuat dengan Godot 4.
 - Rasa lapar berkurang perlahan; saat lapar di bawah 20%, kecepatan gerak menurun.
 - Jika lapar mencapai 0%, kesehatan berkurang. Kesehatan pulih perlahan saat lapar minimal 60%.
 - Saat kesehatan habis, pemain kembali ke titik awal setelah jeda singkat dengan kesehatan 60% dan lapar 40%.
-- Kontrol desktop: WASD/tombol panah, Shift untuk lari, Space untuk lompat, V untuk kamera, E untuk mengumpulkan, C untuk membuat alat, I/Tab untuk tas, F untuk makan.
+- Kontrol desktop: WASD/tombol panah, Shift untuk lari, Space untuk lompat, V untuk kamera, E untuk interaksi, C untuk membuat alat, I/Tab untuk tas, F untuk makan, B untuk menu bangun, G untuk memasang, X untuk mode bongkar.
 - Kontrol Android: joystick kiri, geser sisi kanan untuk melihat, tombol lompat, lari, kamera, ambil, buat, dan tas. Tombol makan tersedia di panel tas.
 - Inventory menampilkan kayu, batu, dan buah liar.
 - Panel crafting untuk alat pengumpul: 3 kayu + 2 batu.
 - Sistem pembangunan markas dengan grid 2 meter dan preview lokasi: lantai (4 kayu), dinding (3 kayu), pintu (4 kayu), peti (5 kayu + 2 batu), dan api unggun (3 kayu + 2 batu).
 - Pilih bangunan dari tombol **BANGUN**, lalu tekan **PASANG**; di PC gunakan **B** untuk membuka panel dan **G** untuk memasang.
-- Peti saat ini berupa objek penyimpanan dekoratif dan belum memiliki UI penyimpanan item; api unggun memberi cahaya dekoratif.
+- Peti bisa dibuka dengan mengarahkan kamera ke peti lalu menekan E/AMBIL; tombol SIMPAN SEMUA dan AMBIL SEMUA memindahkan kayu, batu, dan buah antara inventaris dan peti.\n- Mode bongkar dapat diaktifkan dengan tombol MODE BONGKAR atau tombol X; arahkan kamera ke bangunan lalu tekan E/AMBIL. Bahan yang dikembalikan sebesar 50% biaya awal (dibulatkan ke bawah).\n- Api unggun memberi cahaya dekoratif.
 
 ## Cara menjalankan
 
