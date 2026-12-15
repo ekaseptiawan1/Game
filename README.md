@@ -18,6 +18,9 @@ Prototipe game survival pulau 3D untuk Android, dibuat dengan Godot 4.
 - Kontrol Android: joystick kiri, geser sisi kanan untuk melihat, tombol lompat, lari, kamera, ambil, buat, dan tas. Tombol makan tersedia di panel tas.
 - Inventory menampilkan kayu, batu, dan buah liar.
 - Panel crafting untuk alat pengumpul: 3 kayu + 2 batu.
+- Sistem pembangunan markas dengan grid 2 meter dan preview lokasi: lantai (4 kayu), dinding (3 kayu), pintu (4 kayu), peti (5 kayu + 2 batu), dan api unggun (3 kayu + 2 batu).
+- Pilih bangunan dari tombol **BANGUN**, lalu tekan **PASANG**; di PC gunakan **B** untuk membuka panel dan **G** untuk memasang.
+- Peti saat ini berupa objek penyimpanan dekoratif dan belum memiliki UI penyimpanan item; api unggun memberi cahaya dekoratif.
 
 ## Cara menjalankan
 
@@ -34,7 +37,7 @@ Ini masih prototipe awal. Sistem kesehatan dan lapar memakai angka sederhana dan
 
 1. Menambahkan animasi dan efek visual saat mengumpulkan sumber daya.
 2. Menambahkan item dan resep crafting baru.
-3. Menambahkan pembangunan markas dan penyimpanan progres.
+3. Mengembangkan peti menjadi penyimpanan item dan menambahkan penyimpanan progres.
 4. Mengembangkan multiplayer online, optimasi Android, dan ekspor APK.
 
 Semua nama, aset, karakter, dan desain visual final akan dibuat orisinal; proyek hanya mengambil inspirasi dari genre survival pulau.
