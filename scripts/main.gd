@@ -12,6 +12,12 @@ var player_scene: PackedScene = preload("res://scenes/player.tscn")
 var resource_script: Script = preload("res://scripts/resource_node.gd")
 var wildlife_script: Script = preload("res://scripts/wildlife.gd")
 
+@export var full_day_duration_seconds: float = 720.0
+var day_time_seconds := 21600.0
+var island_environment: Environment
+var sun_light: DirectionalLight3D
+var time_label: Label
+
 func _ready() -> void:
     _create_environment()
     _create_ocean()
@@ -21,12 +27,21 @@ func _ready() -> void:
     _create_berry_bushes()
     _create_wildlife()
     _spawn_player()
+    _create_time_hud()
 
 func _create_environment() -> void:
     var world_environment := WorldEnvironment.new()
-    var environment := Environment.new()
+    island_environment = Environment.new()
+    var environment := island_environment
     environment.background_mode = Environment.BG_SKY
-    environment.sky = Sky.new()
+    var sky := Sky.new()
+    var sky_material := ProceduralSkyMaterial.new()
+    sky_material.sky_top_color = Color(0.12, 0.28, 0.52)
+    sky_material.sky_horizon_color = Color(0.55, 0.68, 0.82)
+    sky_material.ground_bottom_color = Color(0.08, 0.10, 0.13)
+    sky_material.ground_horizon_color = Color(0.34, 0.39, 0.43)
+    sky.sky_material = sky_material
+    environment.sky = sky
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     environment.ambient_light_color = Color(0.72, 0.82, 0.92)
     environment.ambient_light_energy = 0.8
@@ -38,6 +53,57 @@ func _create_environment() -> void:
     sun.light_energy = 1.15
     sun.shadow_enabled = true
     add_child(sun)
+    sun_light = sun
+    _update_day_night()
+
+func _process(delta: float) -> void:
+    day_time_seconds = fposmod(day_time_seconds + (86400.0 / maxf(full_day_duration_seconds, 60.0)) * delta, 86400.0)
+    _update_day_night()
+
+func _create_time_hud() -> void:
+    var layer := CanvasLayer.new()
+    layer.name = "WorldTimeHUD"
+    add_child(layer)
+    time_label = Label.new()
+    time_label.name = "ClockLabel"
+    time_label.position = Vector2(0, 18)
+    time_label.size = Vector2(260, 30)
+    time_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+    time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    time_label.add_theme_font_size_override("font_size", 20)
+    time_label.add_theme_color_override("font_color", Color.WHITE)
+    time_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+    layer.add_child(time_label)
+    _update_day_night()
+
+func _update_day_night() -> void:
+    if sun_light == null or island_environment == null:
+        return
+    var hour := day_time_seconds / 3600.0
+    var phase := (hour - 6.0) / 24.0 * TAU
+    var daylight := maxf(0.0, sin(phase))
+    var sun_elevation := sin(phase)
+    sun_light.rotation_degrees = Vector3(-sun_elevation * 75.0, -30.0, 0.0)
+    sun_light.light_energy = lerpf(0.035, 1.25, pow(daylight, 0.65))
+    sun_light.light_color = Color(1.0, 0.68, 0.43).lerp(Color(1.0, 0.96, 0.86), clampf(daylight * 2.0, 0.0, 1.0))
+    island_environment.ambient_light_color = Color(0.055, 0.085, 0.16).lerp(Color(0.72, 0.82, 0.92), daylight)
+    island_environment.ambient_light_energy = lerpf(0.16, 0.82, daylight)
+    var sky_material := island_environment.sky.sky_material as ProceduralSkyMaterial
+    if sky_material != null:
+        var night_top := Color(0.012, 0.025, 0.075)
+        var day_top := Color(0.12, 0.28, 0.52)
+        var dawn_top := Color(0.34, 0.19, 0.24)
+        var night_horizon := Color(0.035, 0.055, 0.11)
+        var day_horizon := Color(0.55, 0.68, 0.82)
+        var dawn_horizon := Color(0.92, 0.43, 0.22)
+        var twilight := clampf(1.0 - absf(daylight - 0.18) / 0.18, 0.0, 1.0)
+        sky_material.sky_top_color = night_top.lerp(day_top, daylight).lerp(dawn_top, twilight * 0.45)
+        sky_material.sky_horizon_color = night_horizon.lerp(day_horizon, daylight).lerp(dawn_horizon, twilight)
+    if time_label != null:
+        var hour_int := int(hour)
+        var minute_int := int((day_time_seconds - float(hour_int * 3600)) / 60.0)
+        var period := "MALAM" if hour < 5.0 or hour >= 19.0 else ("PAGI" if hour < 11.0 else ("SIANG" if hour < 16.0 else "SORE"))
+        time_label.text = "%02d:%02d  |  %s" % [hour_int, minute_int, period]
 
 func _create_ocean() -> void:
     var ocean := MeshInstance3D.new()
