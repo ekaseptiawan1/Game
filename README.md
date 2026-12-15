@@ -23,6 +23,9 @@ Prototipe game survival pulau 3D untuk Android, dibuat dengan Godot 4.
 - Peti bisa dibuka dengan mengarahkan kamera ke peti lalu menekan E/AMBIL; tombol SIMPAN SEMUA dan AMBIL SEMUA memindahkan kayu, batu, dan buah antara inventaris dan peti.
 - Mode bongkar dapat diaktifkan dengan tombol MODE BONGKAR atau tombol X; arahkan kamera ke bangunan lalu tekan E/AMBIL. Bahan yang dikembalikan sebesar 50% biaya awal (dibulatkan ke bawah).
 - Api unggun memberi cahaya dekoratif.
+- Sistem save/load menyimpan posisi dan rotasi pemain, kesehatan, lapar, inventaris, alat pengumpul, semua bangunan, serta isi setiap peti ke `user://savegame.json`.
+- Tombol SIMPAN dan MUAT tersedia di HUD; PC juga dapat menggunakan F5 untuk menyimpan dan F9 untuk memuat.
+- Game mencoba menyimpan otomatis ketika aplikasi ditutup. Berkas save berada di penyimpanan privat aplikasi Godot pada perangkat masing-masing.
 
 ## Cara menjalankan
 
@@ -33,13 +36,13 @@ Prototipe game survival pulau 3D untuk Android, dibuat dengan Godot 4.
 
 ## Status dan batasan
 
-Ini masih prototipe awal. Sistem kesehatan dan lapar memakai angka sederhana dan belum memiliki animasi, suara, atau efek layar. Sistem sumber daya dan crafting masih sederhana. Belum ada penyimpanan progres atau multiplayer. Semua kontrol dan script perlu diuji di Godot 4 dan perangkat Android.
+Ini masih prototipe awal. Sistem kesehatan dan lapar memakai angka sederhana dan belum memiliki animasi, suara, atau efek layar. Sistem sumber daya dan crafting masih sederhana. Multiplayer belum tersedia. Penyimpanan progres lokal tersedia, tetapi belum disinkronkan ke cloud dan dapat hilang jika data aplikasi dihapus atau aplikasi di-uninstall. Semua kontrol dan script perlu diuji di Godot 4 dan perangkat Android.
 
 ## Roadmap
 
 1. Menambahkan animasi dan efek visual saat mengumpulkan sumber daya.
 2. Menambahkan item dan resep crafting baru.
-3. Mengembangkan peti menjadi penyimpanan item dan menambahkan penyimpanan progres.
+3. Mengembangkan penyimpanan progres menjadi beberapa slot dan sinkronisasi cloud.
 4. Mengembangkan multiplayer online, optimasi Android, dan ekspor APK.
 
 Semua nama, aset, karakter, dan desain visual final akan dibuat orisinal; proyek hanya mengambil inspirasi dari genre survival pulau.
