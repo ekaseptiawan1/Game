@@ -2,10 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/player_controller.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/mobile_controls.tscn" id="2_mobile_controls"]
-
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_player"]
-radius = 0.38
-height = 1.8
+[ext_resource type="PackedScene" path="res://scenes/character_visual.tscn" id="3_character"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape_player"]
 radius = 0.38
@@ -14,13 +11,11 @@ height = 1.8
 [node name="Player" type="CharacterBody3D"]
 script = ExtResource("1_player")
 
-[node name="BodyMesh" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.9, 0)
-mesh = SubResource("CapsuleMesh_player")
-
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.9, 0)
 shape = SubResource("CapsuleShape_player")
+
+[node name="CharacterVisual" parent="." instance=ExtResource("3_character")]
 
 [node name="CameraPivot" type="Node3D" parent="."]
 position = Vector3(0, 1.55, 0)
