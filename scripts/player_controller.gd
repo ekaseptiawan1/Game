@@ -56,6 +56,8 @@ func _ready() -> void:
     survival_hud.connect("chest_withdraw_requested", _withdraw_from_chest)
     survival_hud.connect("chest_close_requested", _close_chest)
     survival_hud.connect("dismantle_toggle_requested", _toggle_dismantle_mode)
+    survival_hud.connect("save_requested", _save_game)
+    survival_hud.connect("load_requested", _load_game)
     building_system = Node3D.new()
     building_system.set_script(load("res://scripts/building_system.gd"))
     get_tree().current_scene.add_child(building_system)
