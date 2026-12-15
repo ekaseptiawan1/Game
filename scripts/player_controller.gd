@@ -32,6 +32,8 @@ func _ready() -> void:
     mobile_controls.connect("camera_toggle_requested", _on_camera_toggle_requested)
     mobile_controls.connect("interact_requested", _gather_target)
     mobile_controls.connect("craft_requested", _craft_hatchet)
+    mobile_controls.connect("inventory_requested", _toggle_inventory)
+    survival_hud.connect("craft_requested", _craft_hatchet)
     _update_inventory()
     _apply_camera_mode()
 
@@ -43,6 +45,8 @@ func _unhandled_input(event: InputEvent) -> void:
             _gather_target()
         elif event.keycode == KEY_C:
             _craft_hatchet()
+        elif event.keycode == KEY_I or event.keycode == KEY_TAB:
+            _toggle_inventory()
         elif event.keycode == KEY_ESCAPE:
             Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -112,24 +116,27 @@ func _gather_target() -> void:
         stone += amount
 
     _update_inventory()
-    survival_hud.set_message("Mengumpulkan %d %s." % [amount, resource_type])
+    survival_hud.call("set_message", "Mengumpulkan %d %s." % [amount, resource_type])
 
 func _craft_hatchet() -> void:
     if has_hatchet:
-        survival_hud.set_message("Alat pengumpul sudah dibuat.")
+        survival_hud.call("set_message", "Alat pengumpul sudah dibuat.")
         return
     if wood < 3 or stone < 2:
-        survival_hud.set_message("Butuh 3 kayu dan 2 batu untuk membuat alat.")
+        survival_hud.call("set_message", "Butuh 3 kayu dan 2 batu untuk membuat alat.")
         return
 
     wood -= 3
     stone -= 2
     has_hatchet = true
     _update_inventory()
-    survival_hud.set_message("Alat pengumpul dibuat! Hasil kayu dan batu menjadi 2x.")
+    survival_hud.call("set_message", "Alat pengumpul dibuat! Hasil pengumpulan menjadi 2x.")
 
 func _update_inventory() -> void:
     survival_hud.call("set_inventory", wood, stone, has_hatchet)
+
+func _toggle_inventory() -> void:
+    survival_hud.call("toggle_inventory")
 
 func _rotate_camera(relative_motion: Vector2) -> void:
     rotate_y(-relative_motion.x)
