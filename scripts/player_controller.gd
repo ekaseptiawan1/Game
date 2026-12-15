@@ -96,7 +96,7 @@ func _gather_target() -> void:
 
     var target := hit.get("collider") as Node
     if target == null or not target.is_in_group("harvestable"):
-        survival_hud.set_message("Arahkan kamera ke pohon atau batu.")
+        survival_hud.call("set_message", "Arahkan kamera ke pohon atau batu.")
         return
 
     var multiplier := 2 if has_hatchet else 1
