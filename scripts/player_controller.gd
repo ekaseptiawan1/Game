@@ -160,7 +160,6 @@ func _gather_target() -> void:
             return
         wood += int(refund.get("wood", 0))
         stone += int(refund.get("stone", 0))
-        _update_inventory()
         wood += int(refund.get("stored_wood", 0))
         stone += int(refund.get("stored_stone", 0))
         food += int(refund.get("stored_food", 0))
