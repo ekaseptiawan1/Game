@@ -31,6 +31,8 @@ var respawn_countdown := -1.0
 var spawn_position := Vector3.ZERO
 var last_hunger_warning := -1.0
 var building_system: Node3D
+var active_chest: Node
+var dismantle_mode := false
 
 func _ready() -> void:
     add_to_group("player")
@@ -48,6 +50,10 @@ func _ready() -> void:
     survival_hud.connect("eat_requested", _eat_food)
     survival_hud.connect("build_selected", _select_building)
     survival_hud.connect("place_build_requested", _place_building)
+    survival_hud.connect("chest_deposit_requested", _deposit_to_chest)
+    survival_hud.connect("chest_withdraw_requested", _withdraw_from_chest)
+    survival_hud.connect("chest_close_requested", _close_chest)
+    survival_hud.connect("dismantle_toggle_requested", _toggle_dismantle_mode)
     building_system = Node3D.new()
     building_system.set_script(load("res://scripts/building_system.gd"))
     get_tree().current_scene.add_child(building_system)
@@ -98,6 +104,8 @@ func _unhandled_input(event: InputEvent) -> void:
             survival_hud.call("toggle_build_menu")
         elif event.keycode == KEY_G:
             _place_building()
+        elif event.keycode == KEY_X:
+            _toggle_dismantle_mode()
         elif event.keycode == KEY_ESCAPE:
             Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     if event is InputEventMouseButton and event.pressed:
@@ -143,8 +151,25 @@ func _gather_target() -> void:
         survival_hud.call("set_message", "Tidak ada objek yang bisa dikumpulkan di depanmu.")
         return
     var target := hit.get("collider") as Node
-    if target == null or not target.is_in_group("harvestable"):
-        survival_hud.call("set_message", "Arahkan kamera ke pohon, batu, atau semak buah.")
+    if target == null:
+        return
+    if target.is_in_group("storage_chests"):
+        active_chest = target
+        _refresh_chest_panel()
+        survival_hud.call("open_chest")
+        return
+    if target.is_in_group("base_buildings") and dismantle_mode:
+        var refund: Dictionary = building_system.call("dismantle_piece", target)
+        if refund.is_empty():
+            survival_hud.call("set_message", "Bangunan ini tidak bisa dibongkar.")
+            return
+        wood += int(refund.get("wood", 0))
+        stone += int(refund.get("stone", 0))
+        _update_inventory()
+        survival_hud.call("set_message", "Bangunan dibongkar. Pengembalian: %d kayu, %d batu." % [refund.get("wood", 0), refund.get("stone", 0)])
+        return
+    if not target.is_in_group("harvestable"):
+        survival_hud.call("set_message", "Tidak ada objek yang bisa dikumpulkan di depanmu.")
         return
     var multiplier := 2 if has_hatchet and str(target.get("resource_type")) != "food" else 1
     var gathered: Dictionary = target.call("harvest", multiplier)
@@ -186,6 +211,51 @@ func _craft_hatchet() -> void:
     has_hatchet = true
     _update_inventory()
     survival_hud.call("set_message", "Alat pengumpul dibuat! Hasil kayu dan batu menjadi 2x.")
+
+func _toggle_dismantle_mode() -> void:
+    dismantle_mode = not dismantle_mode
+    survival_hud.call("set_dismantle_mode", dismantle_mode)
+    survival_hud.call("set_message", "Mode bongkar aktif: arahkan ke bangunan dan tekan AMBIL/E." if dismantle_mode else "Mode bongkar dinonaktifkan.")
+
+func _refresh_chest_panel() -> void:
+    if active_chest == null or not is_instance_valid(active_chest):
+        return
+    survival_hud.call("set_chest_inventory",
+        int(active_chest.get_meta("stored_wood", 0)),
+        int(active_chest.get_meta("stored_stone", 0)),
+        int(active_chest.get_meta("stored_food", 0)),
+        wood, stone, food
+    )
+
+func _deposit_to_chest() -> void:
+    if active_chest == null or not is_instance_valid(active_chest):
+        return
+    active_chest.set_meta("stored_wood", int(active_chest.get_meta("stored_wood", 0)) + wood)
+    active_chest.set_meta("stored_stone", int(active_chest.get_meta("stored_stone", 0)) + stone)
+    active_chest.set_meta("stored_food", int(active_chest.get_meta("stored_food", 0)) + food)
+    wood = 0
+    stone = 0
+    food = 0
+    _update_inventory()
+    _refresh_chest_panel()
+    survival_hud.call("set_message", "Semua bahan dan makanan disimpan di peti.")
+
+func _withdraw_from_chest() -> void:
+    if active_chest == null or not is_instance_valid(active_chest):
+        return
+    wood += int(active_chest.get_meta("stored_wood", 0))
+    stone += int(active_chest.get_meta("stored_stone", 0))
+    food += int(active_chest.get_meta("stored_food", 0))
+    active_chest.set_meta("stored_wood", 0)
+    active_chest.set_meta("stored_stone", 0)
+    active_chest.set_meta("stored_food", 0)
+    _update_inventory()
+    _refresh_chest_panel()
+    survival_hud.call("set_message", "Semua isi peti dipindahkan ke inventaris.")
+
+func _close_chest() -> void:
+    active_chest = null
+    survival_hud.call("close_chest")
 
 func _select_building(piece_name: String) -> void:
     building_system.call("select_piece", piece_name)
