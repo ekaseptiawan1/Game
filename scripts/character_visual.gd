@@ -96,7 +96,8 @@ func _pivot(node_name: String, at: Vector3) -> Node3D:
     add_child(pivot)
     return pivot
 
-func _capsule(node_name: String, at: Vector3, radius: float, height: float, material: Material, parent: Node3D = self) -> MeshInstance3D:
+func _capsule(node_name: String, at: Vector3, radius: float, height: float, material: Material, parent: Node3D = null) -> MeshInstance3D:
+    var target_parent: Node3D = self if parent == null else parent
     var mesh_instance := MeshInstance3D.new()
     mesh_instance.name = node_name
     var capsule := CapsuleMesh.new()
@@ -105,7 +106,7 @@ func _capsule(node_name: String, at: Vector3, radius: float, height: float, mate
     mesh_instance.mesh = capsule
     mesh_instance.material_override = material
     mesh_instance.position = at
-    parent.add_child(mesh_instance)
+    target_parent.add_child(mesh_instance)
     return mesh_instance
 
 func _sphere(node_name: String, at: Vector3, dimensions: Vector3, material: Material) -> MeshInstance3D:
@@ -121,7 +122,8 @@ func _sphere(node_name: String, at: Vector3, dimensions: Vector3, material: Mate
     add_child(mesh_instance)
     return mesh_instance
 
-func _box(node_name: String, at: Vector3, dimensions: Vector3, material: Material, parent: Node3D = self) -> MeshInstance3D:
+func _box(node_name: String, at: Vector3, dimensions: Vector3, material: Material, parent: Node3D = null) -> MeshInstance3D:
+    var target_parent: Node3D = self if parent == null else parent
     var mesh_instance := MeshInstance3D.new()
     mesh_instance.name = node_name
     var box_mesh := BoxMesh.new()
@@ -129,5 +131,5 @@ func _box(node_name: String, at: Vector3, dimensions: Vector3, material: Materia
     mesh_instance.mesh = box_mesh
     mesh_instance.material_override = material
     mesh_instance.position = at
-    parent.add_child(mesh_instance)
+    target_parent.add_child(mesh_instance)
     return mesh_instance
