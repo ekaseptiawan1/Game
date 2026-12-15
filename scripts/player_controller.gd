@@ -34,7 +34,6 @@ var building_system: Node3D
 var active_chest: Node
 var dismantle_mode := false
 const SAVE_PATH := "user://savegame.json"
-var save_loaded := false
 
 func _ready() -> void:
     add_to_group("player")
@@ -323,7 +322,7 @@ func _on_camera_toggle_requested() -> void:
     _apply_camera_mode()
 
 func _notification(what: int) -> void:
-    if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
+    if what == NOTIFICATION_WM_CLOSE_REQUEST:
         _save_game()
 
 func _save_game() -> void:
@@ -361,9 +360,6 @@ func _save_game() -> void:
     survival_hud.call("set_message", "Game berhasil disimpan.")
 
 func _load_game() -> void:
-    if save_loaded:
-        return
-    save_loaded = true
     if not FileAccess.file_exists(SAVE_PATH):
         survival_hud.call("set_message", "Belum ada save. Mulai petualangan baru!")
         return
