@@ -23,9 +23,9 @@ Prototipe game survival pulau 3D untuk Android, dibuat dengan Godot 4.
 - Peti bisa dibuka dengan mengarahkan kamera ke peti lalu menekan E/AMBIL; tombol SIMPAN SEMUA dan AMBIL SEMUA memindahkan kayu, batu, dan buah antara inventaris dan peti.
 - Mode bongkar dapat diaktifkan dengan tombol MODE BONGKAR atau tombol X; arahkan kamera ke bangunan lalu tekan E/AMBIL. Bahan yang dikembalikan sebesar 50% biaya awal (dibulatkan ke bawah).
 - Api unggun memberi cahaya dekoratif.
-- Sistem save/load menyimpan posisi dan rotasi pemain, kesehatan, lapar, inventaris, alat pengumpul, semua bangunan, serta isi setiap peti ke `user://savegame.json`.
-- Tombol SIMPAN dan MUAT tersedia di HUD; PC juga dapat menggunakan F5 untuk menyimpan dan F9 untuk memuat.
-- Game mencoba menyimpan otomatis ketika aplikasi ditutup. Berkas save berada di penyimpanan privat aplikasi Godot pada perangkat masing-masing.
+- Sistem save/load menyediakan 3 slot dunia terpisah (`user://save_slot_1.json` sampai `user://save_slot_3.json`) untuk menyimpan posisi dan rotasi pemain, kesehatan, lapar, inventaris, alat pengumpul, semua bangunan, serta isi setiap peti.
+- Pilih slot 1, 2, atau 3 di HUD, lalu gunakan SIMPAN atau MUAT. PC juga dapat menggunakan F5 untuk menyimpan dan F9 untuk memuat slot yang sedang dipilih.
+- Game mencoba menyimpan otomatis ketika aplikasi ditutup. Berkas save berada di penyimpanan privat aplikasi Godot pada perangkat masing-masing. Slot kosong tidak akan menimpa slot lain.
 
 ## Cara menjalankan
 
