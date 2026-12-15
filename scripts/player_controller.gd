@@ -33,6 +33,8 @@ var last_hunger_warning := -1.0
 var building_system: Node3D
 var active_chest: Node
 var dismantle_mode := false
+const SAVE_PATH := "user://savegame.json"
+var save_loaded := false
 
 func _ready() -> void:
     add_to_group("player")
@@ -61,6 +63,7 @@ func _ready() -> void:
     _update_inventory()
     _update_survival_hud()
     _apply_camera_mode()
+    call_deferred("_load_game")
 
 func _process(delta: float) -> void:
     if respawn_countdown >= 0.0:
@@ -106,6 +109,10 @@ func _unhandled_input(event: InputEvent) -> void:
             _place_building()
         elif event.keycode == KEY_X:
             _toggle_dismantle_mode()
+        elif event.keycode == KEY_F5:
+            _save_game()
+        elif event.keycode == KEY_F9:
+            _load_game()
         elif event.keycode == KEY_ESCAPE:
             Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     if event is InputEventMouseButton and event.pressed:
@@ -312,3 +319,91 @@ func _on_mobile_sprint_changed(active: bool) -> void:
 func _on_camera_toggle_requested() -> void:
     first_person = not first_person
     _apply_camera_mode()
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
+        _save_game()
+
+func _save_game() -> void:
+    if building_system == null:
+        return
+    var buildings: Array[Dictionary] = []
+    for piece in get_tree().get_nodes_in_group("base_buildings"):
+        if not is_instance_valid(piece):
+            continue
+        buildings.append({
+            "type": str(piece.get_meta("piece_type", "")),
+            "position": [piece.global_position.x, piece.global_position.y, piece.global_position.z],
+            "rotation": [piece.rotation.x, piece.rotation.y, piece.rotation.z],
+            "stored_wood": int(piece.get_meta("stored_wood", 0)),
+            "stored_stone": int(piece.get_meta("stored_stone", 0)),
+            "stored_food": int(piece.get_meta("stored_food", 0))
+        })
+    var save_data := {
+        "version": 1,
+        "player": {
+            "position": [global_position.x, global_position.y, global_position.z],
+            "rotation": [rotation.x, rotation.y, rotation.z],
+            "health": health, "hunger": hunger,
+            "wood": wood, "stone": stone, "food": food,
+            "has_hatchet": has_hatchet
+        },
+        "buildings": buildings
+    }
+    var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+    if file == null:
+        survival_hud.call("set_message", "Gagal membuka berkas penyimpanan.")
+        return
+    file.store_string(JSON.stringify(save_data))
+    file.close()
+    survival_hud.call("set_message", "Game berhasil disimpan.")
+
+func _load_game() -> void:
+    if save_loaded:
+        return
+    save_loaded = true
+    if not FileAccess.file_exists(SAVE_PATH):
+        survival_hud.call("set_message", "Belum ada save. Mulai petualangan baru!")
+        return
+    var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+    if file == null:
+        survival_hud.call("set_message", "Berkas save tidak bisa dibaca.")
+        return
+    var parsed: Variant = JSON.parse_string(file.get_as_text())
+    file.close()
+    if typeof(parsed) != TYPE_DICTIONARY or not parsed.has("player"):
+        survival_hud.call("set_message", "Data save rusak atau tidak dikenal.")
+        return
+    var player_data: Dictionary = parsed["player"]
+    var pos: Array = player_data.get("position", [0.0, 0.1, 0.0])
+    if pos.size() >= 3:
+        global_position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
+    var rot: Array = player_data.get("rotation", [0.0, 0.0, 0.0])
+    if rot.size() >= 3:
+        rotation = Vector3(float(rot[0]), float(rot[1]), float(rot[2]))
+    health = clampf(float(player_data.get("health", 100.0)), 0.0, 100.0)
+    hunger = clampf(float(player_data.get("hunger", 100.0)), 0.0, 100.0)
+    wood = maxi(0, int(player_data.get("wood", 0)))
+    stone = maxi(0, int(player_data.get("stone", 0)))
+    food = maxi(0, int(player_data.get("food", 0)))
+    has_hatchet = bool(player_data.get("has_hatchet", false))
+    for existing in get_tree().get_nodes_in_group("base_buildings"):
+        existing.queue_free()
+    await get_tree().process_frame
+    for item in parsed.get("buildings", []):
+        if typeof(item) != TYPE_DICTIONARY:
+            continue
+        var building_type := str(item.get("type", ""))
+        var bp: Array = item.get("position", [0.0, 0.0, 0.0])
+        var br: Array = item.get("rotation", [0.0, 0.0, 0.0])
+        if bp.size() < 3 or br.size() < 3:
+            continue
+        building_system.call("restore_piece", building_type,
+            Vector3(float(bp[0]), float(bp[1]), float(bp[2])),
+            Vector3(float(br[0]), float(br[1]), float(br[2])),
+            int(item.get("stored_wood", 0)),
+            int(item.get("stored_stone", 0)),
+            int(item.get("stored_food", 0)))
+    _update_inventory()
+    _update_survival_hud()
+    survival_hud.call("set_message", "Save berhasil dimuat. Markas dan inventaris dipulihkan.")
