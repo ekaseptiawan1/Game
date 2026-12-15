@@ -11,12 +11,16 @@ extends CharacterBody3D
 @onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
 @onready var mobile_controls: Control = $MobileControls/TouchLayer
 @onready var character_visual: Node3D = $CharacterVisual
+@onready var survival_hud: CanvasLayer = $SurvivalHUD
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var first_person := false
 var mobile_move := Vector2.ZERO
 var mobile_sprint := false
 var mobile_jump_requested := false
+var wood := 0
+var stone := 0
+var has_hatchet := false
 
 func _ready() -> void:
     add_to_group("player")
@@ -26,12 +30,19 @@ func _ready() -> void:
     mobile_controls.jump_requested.connect(_on_mobile_jump_requested)
     mobile_controls.sprint_changed.connect(_on_mobile_sprint_changed)
     mobile_controls.camera_toggle_requested.connect(_on_camera_toggle_requested)
+    mobile_controls.interact_requested.connect(_gather_target)
+    mobile_controls.craft_requested.connect(_craft_hatchet)
+    _update_inventory()
     _apply_camera_mode()
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo:
         if event.keycode == KEY_V:
             _on_camera_toggle_requested()
+        elif event.keycode == KEY_E:
+            _gather_target()
+        elif event.keycode == KEY_C:
+            _craft_hatchet()
         elif event.keycode == KEY_ESCAPE:
             Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -69,6 +80,56 @@ func _physics_process(delta: float) -> void:
         velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
 
     move_and_slide()
+
+func _gather_target() -> void:
+    var viewport_size := camera.get_viewport().get_visible_rect().size
+    var screen_center := viewport_size * 0.5
+    var ray_origin := camera.project_ray_origin(screen_center)
+    var ray_end := ray_origin + camera.project_ray_normal(screen_center) * 5.0
+    var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_end)
+    query.exclude = [get_rid()]
+    var hit := get_world_3d().direct_space_state.intersect_ray(query)
+
+    if hit.is_empty():
+        survival_hud.set_message("Tidak ada sumber daya di depanmu.")
+        return
+
+    var target: Object = hit.get("collider")
+    if target == null or not target.is_in_group("harvestable"):
+        survival_hud.set_message("Arahkan kamera ke pohon atau batu.")
+        return
+
+    var multiplier := 2 if has_hatchet else 1
+    var gathered: Dictionary = target.harvest(multiplier)
+    if gathered.is_empty():
+        return
+
+    var amount := int(gathered.get("amount", 0))
+    var resource_type := str(gathered.get("type", ""))
+    if resource_type == "wood":
+        wood += amount
+    elif resource_type == "stone":
+        stone += amount
+
+    _update_inventory()
+    survival_hud.set_message("Mengumpulkan %d %s." % [amount, resource_type])
+
+func _craft_hatchet() -> void:
+    if has_hatchet:
+        survival_hud.set_message("Alat pengumpul sudah dibuat.")
+        return
+    if wood < 3 or stone < 2:
+        survival_hud.set_message("Butuh 3 kayu dan 2 batu untuk membuat alat.")
+        return
+
+    wood -= 3
+    stone -= 2
+    has_hatchet = true
+    _update_inventory()
+    survival_hud.set_message("Alat pengumpul dibuat! Hasil kayu dan batu menjadi 2x.")
+
+func _update_inventory() -> void:
+    survival_hud.set_inventory(wood, stone, has_hatchet)
 
 func _rotate_camera(relative_motion: Vector2) -> void:
     rotate_y(-relative_motion.x)
