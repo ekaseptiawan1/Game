@@ -25,6 +25,9 @@ Prototipe game survival pulau 3D untuk Android, dibuat dengan Godot 4.
 - Api unggun memberi cahaya dekoratif.
 - Sistem save/load menyediakan 3 slot dunia terpisah (`user://save_slot_1.json` sampai `user://save_slot_3.json`) untuk menyimpan posisi dan rotasi pemain, kesehatan, lapar, inventaris, alat pengumpul, semua bangunan, serta isi setiap peti.
 - Pilih slot 1, 2, atau 3 di HUD, lalu gunakan SIMPAN atau MUAT. PC juga dapat menggunakan F5 untuk menyimpan dan F9 untuk memuat slot yang sedang dipilih.
+- Setiap slot menyimpan nama dunia, tanggal/waktu simpan terakhir, dan total waktu bermain.
+- Buat dunia baru pada slot yang dipilih; dunia baru tidak mengubah slot lain. Progres slot terpilih baru diganti ketika tombol SIMPAN digunakan.
+- Hapus dunia hanya pada slot terpilih. Tombol dunia baru dan hapus meminta konfirmasi dengan menekan tombol dua kali.
 - Game mencoba menyimpan otomatis ketika aplikasi ditutup. Berkas save berada di penyimpanan privat aplikasi Godot pada perangkat masing-masing. Slot kosong tidak akan menimpa slot lain.
 
 ## Cara menjalankan
@@ -42,7 +45,7 @@ Ini masih prototipe awal. Sistem kesehatan dan lapar memakai angka sederhana dan
 
 1. Menambahkan animasi dan efek visual saat mengumpulkan sumber daya.
 2. Menambahkan item dan resep crafting baru.
-3. Mengembangkan penyimpanan progres menjadi beberapa slot dan sinkronisasi cloud.
+3. Sinkronisasi cloud untuk progres permainan.
 4. Mengembangkan multiplayer online, optimasi Android, dan ekspor APK.
 
 Semua nama, aset, karakter, dan desain visual final akan dibuat orisinal; proyek hanya mengambil inspirasi dari genre survival pulau.
