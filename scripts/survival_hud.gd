@@ -10,6 +10,7 @@ signal chest_close_requested
 signal dismantle_toggle_requested
 signal save_requested
 signal load_requested
+signal slot_selected(slot: int)
 
 var status_label: Label
 var hint_label: Label
@@ -26,6 +27,8 @@ var chest_panel: PanelContainer
 var chest_label: Label
 var dismantle_button: Button
 var inventory_open := false
+var selected_slot := 1
+var slot_label: Label
 
 func _ready() -> void:
     var root := Control.new()
@@ -71,9 +74,29 @@ func _ready() -> void:
     hint_label.size = Vector2(430, 54)
     root.add_child(hint_label)
 
+
+    slot_label = Label.new()
+    slot_label.text = "SLOT AKTIF: 1"
+    slot_label.position = Vector2(-154, 154)
+    slot_label.size = Vector2(136, 24)
+    slot_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    root.add_child(slot_label)
+
+    var slot_row := HBoxContainer.new()
+    slot_row.position = Vector2(-230, 178)
+    slot_row.size = Vector2(212, 36)
+    slot_row.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    root.add_child(slot_row)
+    for slot_number in range(1, 4):
+        var slot_button := Button.new()
+        slot_button.text = str(slot_number)
+        slot_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        slot_button.pressed.connect(_on_slot_selected.bind(slot_number))
+        slot_row.add_child(slot_button)
+
     var save_button := Button.new()
     save_button.text = "SIMPAN"
-    save_button.position = Vector2(-154, 162)
+    save_button.position = Vector2(-154, 220)
     save_button.size = Vector2(136, 38)
     save_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
     save_button.pressed.connect(func(): save_requested.emit())
@@ -81,7 +104,7 @@ func _ready() -> void:
 
     var load_button := Button.new()
     load_button.text = "MUAT"
-    load_button.position = Vector2(-154, 204)
+    load_button.position = Vector2(-154, 262)
     load_button.size = Vector2(136, 38)
     load_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
     load_button.pressed.connect(func(): load_requested.emit())
@@ -201,6 +224,11 @@ func _ready() -> void:
     set_inventory(0, 0, 0, false)
     set_survival(100.0, 100.0)
     set_message("Kumpulkan buah liar dan makan saat lapar.")
+
+func _on_slot_selected(slot_number: int) -> void:
+    selected_slot = slot_number
+    slot_label.text = "SLOT AKTIF: %d" % selected_slot
+    slot_selected.emit(selected_slot)
 
 func set_dismantle_mode(active: bool) -> void:
     dismantle_button.text = "BONGKAR: AKTIF (X)" if active else "MODE BONGKAR (X)"
