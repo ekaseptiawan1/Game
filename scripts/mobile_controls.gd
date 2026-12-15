@@ -5,6 +5,8 @@ signal look_changed(delta: Vector2)
 signal jump_requested
 signal sprint_changed(active: bool)
 signal camera_toggle_requested
+signal interact_requested
+signal craft_requested
 
 const JOYSTICK_RADIUS := 62.0
 const BUTTON_RADIUS := 34.0
@@ -33,6 +35,10 @@ func _gui_input(event: InputEvent) -> void:
             elif event.position.x >= screen_size.x * 0.48:
                 if _is_jump_button(event.position, screen_size):
                     jump_requested.emit()
+                elif _is_interact_button(event.position, screen_size):
+                    interact_requested.emit()
+                elif _is_craft_button(event.position, screen_size):
+                    craft_requested.emit()
                 elif _is_camera_button(event.position, screen_size):
                     camera_toggle_requested.emit()
                 elif _is_sprint_button(event.position, screen_size):
@@ -60,6 +66,10 @@ func _gui_input(event: InputEvent) -> void:
     elif event is InputEventMouseButton and event.pressed:
         if _is_jump_button(event.position, screen_size):
             jump_requested.emit()
+        elif _is_interact_button(event.position, screen_size):
+            interact_requested.emit()
+        elif _is_craft_button(event.position, screen_size):
+            craft_requested.emit()
         elif _is_camera_button(event.position, screen_size):
             camera_toggle_requested.emit()
         elif _is_sprint_button(event.position, screen_size):
@@ -82,6 +92,12 @@ func _is_sprint_button(p: Vector2, s: Vector2) -> bool:
 func _is_camera_button(p: Vector2, s: Vector2) -> bool:
     return p.distance_to(Vector2(s.x - 76.0, s.y - 104.0)) <= BUTTON_RADIUS + 10.0
 
+func _is_interact_button(p: Vector2, s: Vector2) -> bool:
+    return p.distance_to(Vector2(s.x - 240.0, s.y - 190.0)) <= BUTTON_RADIUS + 12.0
+
+func _is_craft_button(p: Vector2, s: Vector2) -> bool:
+    return p.distance_to(Vector2(s.x - 240.0, s.y - 104.0)) <= BUTTON_RADIUS + 12.0
+
 func _draw() -> void:
     var s := get_viewport_rect().size
     var base := joystick_origin if move_touch_id != -1 else Vector2(110.0, s.y - 132.0)
@@ -91,6 +107,8 @@ func _draw() -> void:
     _draw_button(Vector2(s.x - 76.0, s.y - 190.0), "LOMPAT", Color(0.15, 0.55, 0.25, 0.55))
     _draw_button(Vector2(s.x - 158.0, s.y - 104.0), "LARI", Color(0.2, 0.4, 0.75, 0.55) if sprint_active else Color(0.08, 0.1, 0.12, 0.48))
     _draw_button(Vector2(s.x - 76.0, s.y - 104.0), "FPS", Color(0.55, 0.4, 0.12, 0.55))
+    _draw_button(Vector2(s.x - 240.0, s.y - 190.0), "AMBIL", Color(0.12, 0.48, 0.32, 0.58))
+    _draw_button(Vector2(s.x - 240.0, s.y - 104.0), "BUAT", Color(0.48, 0.34, 0.12, 0.58))
 
 func _draw_button(center: Vector2, caption: String, color: Color) -> void:
     draw_circle(center, BUTTON_RADIUS, color)
