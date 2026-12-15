@@ -4,6 +4,10 @@ signal craft_requested
 signal eat_requested
 signal build_selected(piece_name: String)
 signal place_build_requested
+signal chest_deposit_requested
+signal chest_withdraw_requested
+signal chest_close_requested
+signal dismantle_toggle_requested
 
 var status_label: Label
 var hint_label: Label
@@ -16,6 +20,9 @@ var hunger_bar: ProgressBar
 var health_value_label: Label
 var hunger_value_label: Label
 var build_panel: PanelContainer
+var chest_panel: PanelContainer
+var chest_label: Label
+var dismantle_button: Button
 var inventory_open := false
 
 func _ready() -> void:
@@ -138,10 +145,68 @@ func _ready() -> void:
     build_content.add_child(build_close)
     build_panel.visible = false
 
+    dismantle_button = Button.new()
+    dismantle_button.text = "MODE BONGKAR (X)"
+    dismantle_button.position = Vector2(-190, 114)
+    dismantle_button.size = Vector2(172, 42)
+    dismantle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    dismantle_button.pressed.connect(_on_dismantle_pressed)
+    root.add_child(dismantle_button)
+
+    chest_panel = PanelContainer.new()
+    chest_panel.position = Vector2(0.5, 0.5)
+    chest_panel.size = Vector2(300, 230)
+    chest_panel.set_anchors_preset(Control.PRESET_CENTER)
+    root.add_child(chest_panel)
+    var chest_content := VBoxContainer.new()
+    chest_panel.add_child(chest_content)
+    var chest_title := Label.new()
+    chest_title.text = "PETI PENYIMPANAN"
+    chest_content.add_child(chest_title)
+    chest_label = Label.new()
+    chest_content.add_child(chest_label)
+    var deposit_button := Button.new()
+    deposit_button.text = "SIMPAN SEMUA INVENTARIS"
+    deposit_button.pressed.connect(_on_chest_deposit)
+    chest_content.add_child(deposit_button)
+    var withdraw_button := Button.new()
+    withdraw_button.text = "AMBIL SEMUA ISI PETI"
+    withdraw_button.pressed.connect(_on_chest_withdraw)
+    chest_content.add_child(withdraw_button)
+    var chest_close := Button.new()
+    chest_close.text = "TUTUP PETI"
+    chest_close.pressed.connect(_on_chest_close)
+    chest_content.add_child(chest_close)
+    chest_panel.visible = false
+
     inventory_panel.visible = false
     set_inventory(0, 0, 0, false)
     set_survival(100.0, 100.0)
     set_message("Kumpulkan buah liar dan makan saat lapar.")
+
+func set_dismantle_mode(active: bool) -> void:
+    dismantle_button.text = "BONGKAR: AKTIF (X)" if active else "MODE BONGKAR (X)"
+
+func set_chest_inventory(stored_wood: int, stored_stone: int, stored_food: int, carried_wood: int, carried_stone: int, carried_food: int) -> void:
+    chest_label.text = "Isi peti\nKayu: %d | Batu: %d | Buah: %d\n\nInventaris kamu\nKayu: %d | Batu: %d | Buah: %d" % [stored_wood, stored_stone, stored_food, carried_wood, carried_stone, carried_food]
+
+func open_chest() -> void:
+    chest_panel.visible = true
+
+func close_chest() -> void:
+    chest_panel.visible = false
+
+func _on_chest_deposit() -> void:
+    chest_deposit_requested.emit()
+
+func _on_chest_withdraw() -> void:
+    chest_withdraw_requested.emit()
+
+func _on_chest_close() -> void:
+    chest_close_requested.emit()
+
+func _on_dismantle_pressed() -> void:
+    dismantle_toggle_requested.emit()
 
 func _add_build_option(parent: VBoxContainer, piece_name: String, cost: String) -> void:
     var option := Button.new()
