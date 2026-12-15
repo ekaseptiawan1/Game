@@ -109,7 +109,10 @@ func dismantle_piece(piece: Node) -> Dictionary:
     var recipe: Dictionary = RECIPES[piece_name]
     var refund := {
         "wood": int(floor(float(recipe["wood"]) * 0.5)),
-        "stone": int(floor(float(recipe["stone"]) * 0.5))
+        "stone": int(floor(float(recipe["stone"]) * 0.5)),
+        "stored_wood": int(piece.get_meta("stored_wood", 0)),
+        "stored_stone": int(piece.get_meta("stored_stone", 0)),
+        "stored_food": int(piece.get_meta("stored_food", 0))
     }
     piece.queue_free()
     return refund
