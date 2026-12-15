@@ -8,6 +8,8 @@ signal chest_deposit_requested
 signal chest_withdraw_requested
 signal chest_close_requested
 signal dismantle_toggle_requested
+signal save_requested
+signal load_requested
 
 var status_label: Label
 var hint_label: Label
@@ -68,6 +70,22 @@ func _ready() -> void:
     hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     hint_label.size = Vector2(430, 54)
     root.add_child(hint_label)
+
+    var save_button := Button.new()
+    save_button.text = "SIMPAN"
+    save_button.position = Vector2(-154, 162)
+    save_button.size = Vector2(136, 38)
+    save_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    save_button.pressed.connect(func(): save_requested.emit())
+    root.add_child(save_button)
+
+    var load_button := Button.new()
+    load_button.text = "MUAT"
+    load_button.position = Vector2(-154, 204)
+    load_button.size = Vector2(136, 38)
+    load_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    load_button.pressed.connect(func(): load_requested.emit())
+    root.add_child(load_button)
 
     var open_button := Button.new()
     open_button.text = "TAS / CRAFT"
