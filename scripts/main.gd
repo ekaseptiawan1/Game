@@ -9,12 +9,14 @@ const TREE_POSITIONS := [
 ]
 
 var player_scene: PackedScene = preload("res://scenes/player.tscn")
+var resource_script: Script = preload("res://scripts/resource_node.gd")
 
 func _ready() -> void:
     _create_environment()
     _create_ocean()
     _create_island()
     _create_trees()
+    _create_rocks()
     _spawn_player()
 
 func _create_environment() -> void:
@@ -81,8 +83,20 @@ func _create_trees() -> void:
     for point in TREE_POSITIONS:
         var tree := StaticBody3D.new()
         tree.name = "PalmTree"
+        tree.set_script(resource_script)
+        tree.resource_type = "wood"
+        tree.resource_amount = 3
+        tree.display_name = "pohon"
         tree.position = Vector3(point.x, 0.0, point.y)
         add_child(tree)
+
+        var trunk_collision := CollisionShape3D.new()
+        var trunk_shape := CylinderShape3D.new()
+        trunk_shape.radius = 0.55
+        trunk_shape.height = 3.2
+        trunk_collision.shape = trunk_shape
+        trunk_collision.position.y = 1.4
+        tree.add_child(trunk_collision)
 
         var trunk := MeshInstance3D.new()
         var trunk_mesh := CylinderMesh.new()
@@ -106,6 +120,41 @@ func _create_trees() -> void:
         leaves.albedo_color = Color(0.10, 0.30, 0.12)
         crown.material_override = leaves
         tree.add_child(crown)
+
+func _create_rocks() -> void:
+    var rock_positions := [
+        Vector2(-12, 3), Vector2(10, -13), Vector2(16, 10),
+        Vector2(-5, -13), Vector2(-17, -3), Vector2(3, 13)
+    ]
+    for point in rock_positions:
+        var rock := StaticBody3D.new()
+        rock.name = "StoneDeposit"
+        rock.set_script(resource_script)
+        rock.resource_type = "stone"
+        rock.resource_amount = 2
+        rock.display_name = "batu"
+        rock.position = Vector3(point.x, 0.0, point.y)
+        add_child(rock)
+
+        var rock_mesh := MeshInstance3D.new()
+        var sphere := SphereMesh.new()
+        sphere.radius = 0.7
+        sphere.height = 1.0
+        rock_mesh.mesh = sphere
+        rock_mesh.position.y = 0.42
+        rock_mesh.scale = Vector3(1.2, 0.8, 1.0)
+        var stone_material := StandardMaterial3D.new()
+        stone_material.albedo_color = Color(0.34, 0.36, 0.37)
+        stone_material.roughness = 1.0
+        rock_mesh.material_override = stone_material
+        rock.add_child(rock_mesh)
+
+        var rock_collision := CollisionShape3D.new()
+        var rock_shape := SphereShape3D.new()
+        rock_shape.radius = 0.72
+        rock_collision.shape = rock_shape
+        rock_collision.position.y = 0.42
+        rock.add_child(rock_collision)
 
 func _spawn_player() -> void:
     var player := player_scene.instantiate()
