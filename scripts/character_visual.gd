@@ -1,0 +1,133 @@
+extends Node3D
+
+@export var animation_rate: float = 1.0
+
+var left_leg: Node3D
+var right_leg: Node3D
+var left_arm: Node3D
+var right_arm: Node3D
+var torso: MeshInstance3D
+var head: MeshInstance3D
+var time_passed := 0.0
+
+func _ready() -> void:
+    _build_character()
+
+func _process(delta: float) -> void:
+    time_passed += delta
+    var actor := get_parent() as CharacterBody3D
+    if actor == null:
+        return
+
+    var horizontal_speed := Vector2(actor.velocity.x, actor.velocity.z).length()
+    var moving := horizontal_speed > 0.15 and actor.is_on_floor()
+    var sprinting := horizontal_speed > 5.8
+    var gait_speed := 12.0 if sprinting else 8.0
+    var gait_amount := clampf(horizontal_speed / 4.5, 0.0, 1.0) if moving else 0.0
+    var phase := time_passed * gait_speed * animation_rate
+
+    if moving:
+        left_leg.rotation.x = sin(phase) * 0.72 * gait_amount
+        right_leg.rotation.x = -sin(phase) * 0.72 * gait_amount
+        left_arm.rotation.x = -sin(phase) * 0.55 * gait_amount
+        right_arm.rotation.x = sin(phase) * 0.55 * gait_amount
+    else:
+        left_leg.rotation.x = lerp_angle(left_leg.rotation.x, 0.0, delta * 10.0)
+        right_leg.rotation.x = lerp_angle(right_leg.rotation.x, 0.0, delta * 10.0)
+        left_arm.rotation.x = lerp_angle(left_arm.rotation.x, 0.0, delta * 8.0)
+        right_arm.rotation.x = lerp_angle(right_arm.rotation.x, 0.0, delta * 8.0)
+
+    var airborne := not actor.is_on_floor()
+    var target_torso_lean := -0.12 if airborne else (0.08 if sprinting and moving else 0.0)
+    torso.rotation.x = lerpf(torso.rotation.x, target_torso_lean, delta * 7.0)
+    head.rotation.x = lerpf(head.rotation.x, -target_torso_lean * 0.35, delta * 7.0)
+
+    var bob := absf(sin(phase * 2.0)) * 0.035 * gait_amount if moving else sin(time_passed * 2.0) * 0.008
+    position.y = bob
+
+    if airborne:
+        left_leg.rotation.x = lerpf(left_leg.rotation.x, -0.28, delta * 5.0)
+        right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.28, delta * 5.0)
+        left_arm.rotation.x = lerpf(left_arm.rotation.x, -0.45, delta * 5.0)
+        right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.45, delta * 5.0)
+
+func _build_character() -> void:
+    var skin := _material(Color(0.72, 0.48, 0.32), 0.82)
+    var shirt := _material(Color(0.16, 0.24, 0.20), 0.9)
+    var pants := _material(Color(0.12, 0.15, 0.18), 0.95)
+    var boots := _material(Color(0.075, 0.055, 0.04), 0.9)
+    var hair := _material(Color(0.10, 0.075, 0.055), 0.95)
+    var detail := _material(Color(0.82, 0.72, 0.55), 0.7)
+
+    torso = _capsule("Torso", Vector3(0, 1.12, 0), 0.27, 0.72, shirt)
+    _capsule("Neck", Vector3(0, 1.53, 0), 0.095, 0.18, skin)
+    head = _sphere("Head", Vector3(0, 1.70, 0), Vector3(0.22, 0.26, 0.21), skin)
+    _sphere("Hair", Vector3(0, 1.84, 0.015), Vector3(0.225, 0.12, 0.22), hair)
+    _box("Belt", Vector3(0, 0.79, 0), Vector3(0.48, 0.09, 0.30), boots)
+    _box("Chest strap", Vector3(0.13, 1.20, -0.012), Vector3(0.055, 0.55, 0.31), detail)
+
+    left_arm = _pivot("LeftArm", Vector3(-0.34, 1.39, 0))
+    _capsule("UpperArm", Vector3(0, -0.22, 0), 0.105, 0.46, shirt, left_arm)
+    _capsule("LeftHand", Vector3(0, -0.49, 0), 0.085, 0.16, skin, left_arm)
+    right_arm = _pivot("RightArm", Vector3(0.34, 1.39, 0))
+    _capsule("UpperArm", Vector3(0, -0.22, 0), 0.105, 0.46, shirt, right_arm)
+    _capsule("RightHand", Vector3(0, -0.49, 0), 0.085, 0.16, skin, right_arm)
+
+    left_leg = _pivot("LeftLeg", Vector3(-0.14, 0.77, 0))
+    _capsule("Thigh", Vector3(0, -0.20, 0), 0.13, 0.43, pants, left_leg)
+    _capsule("Shin", Vector3(0, -0.49, 0), 0.105, 0.38, pants, left_leg)
+    _box("Boot", Vector3(0, -0.70, -0.055), Vector3(0.22, 0.14, 0.34), boots, left_leg)
+
+    right_leg = _pivot("RightLeg", Vector3(0.14, 0.77, 0))
+    _capsule("Thigh", Vector3(0, -0.20, 0), 0.13, 0.43, pants, right_leg)
+    _capsule("Shin", Vector3(0, -0.49, 0), 0.105, 0.38, pants, right_leg)
+    _box("Boot", Vector3(0, -0.70, -0.055), Vector3(0.22, 0.14, 0.34), boots, right_leg)
+
+func _material(color: Color, roughness: float) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = roughness
+    return material
+
+func _pivot(node_name: String, at: Vector3) -> Node3D:
+    var pivot := Node3D.new()
+    pivot.name = node_name
+    pivot.position = at
+    add_child(pivot)
+    return pivot
+
+func _capsule(node_name: String, at: Vector3, radius: float, height: float, material: Material, parent: Node3D = self) -> MeshInstance3D:
+    var mesh_instance := MeshInstance3D.new()
+    mesh_instance.name = node_name
+    var capsule := CapsuleMesh.new()
+    capsule.radius = radius
+    capsule.height = height
+    mesh_instance.mesh = capsule
+    mesh_instance.material_override = material
+    mesh_instance.position = at
+    parent.add_child(mesh_instance)
+    return mesh_instance
+
+func _sphere(node_name: String, at: Vector3, dimensions: Vector3, material: Material) -> MeshInstance3D:
+    var mesh_instance := MeshInstance3D.new()
+    mesh_instance.name = node_name
+    var sphere := SphereMesh.new()
+    sphere.radius = 0.5
+    sphere.height = 1.0
+    mesh_instance.mesh = sphere
+    mesh_instance.scale = dimensions * 2.0
+    mesh_instance.material_override = material
+    mesh_instance.position = at
+    add_child(mesh_instance)
+    return mesh_instance
+
+func _box(node_name: String, at: Vector3, dimensions: Vector3, material: Material, parent: Node3D = self) -> MeshInstance3D:
+    var mesh_instance := MeshInstance3D.new()
+    mesh_instance.name = node_name
+    var box_mesh := BoxMesh.new()
+    box_mesh.size = dimensions
+    mesh_instance.mesh = box_mesh
+    mesh_instance.material_override = material
+    mesh_instance.position = at
+    parent.add_child(mesh_instance)
+    return mesh_instance
