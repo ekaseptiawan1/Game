@@ -53,7 +53,9 @@ func _process(_delta: float) -> void:
     preview.rotation.y = snappedf(player.rotation.y, PI / 2.0)
     preview_valid = Vector2(preview_position.x, preview_position.z).length() <= ISLAND_RADIUS
     for piece in get_tree().get_nodes_in_group("base_buildings"):
-        if piece.global_position.distance_to(preview_position) < 1.35:
+        var same_type := str(piece.get_meta("piece_type", "")) == selected_piece
+        var horizontal_distance := Vector2(piece.global_position.x, piece.global_position.z).distance_to(Vector2(preview_position.x, preview_position.z))
+        if same_type and horizontal_distance < 1.0:
             preview_valid = false
             break
     var recipe: Dictionary = RECIPES[selected_piece]
@@ -102,6 +104,7 @@ func _create_piece(piece_name: String) -> Node3D:
     var body := StaticBody3D.new()
     body.name = piece_name.replace(" ", "")
     body.add_to_group("base_buildings")
+    body.set_meta("piece_type", piece_name)
     var wood_material := StandardMaterial3D.new()
     wood_material.albedo_color = Color(0.36, 0.22, 0.11)
     wood_material.roughness = 0.9
