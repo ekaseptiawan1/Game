@@ -1,26 +1,40 @@
 # Island Survival
 
-Proyek game survival pulau 3D untuk Android, dibuat dengan Godot 4.
+Prototipe game survival pulau 3D untuk Android, dibuat dengan Godot 4.
 
-## Status
+## Preferensi desain
 
-Tahap awal: kerangka proyek dan prototipe pulau sederhana. Ini belum merupakan game lengkap dan belum memiliki server multiplayer.
+- Visual: realistis 3D (aset final orisinal).
+- Kamera: dapat berganti first-person dan third-person.
+- Target awal: Android; prototipe saat ini juga dapat diuji di desktop.
 
-## Rencana pengembangan
+## Fitur prototipe saat ini
 
-1. Prototipe dunia pulau 3D dan kamera pemain.
-2. Kontrol sentuh Android dan pergerakan karakter.
-3. Sistem eksplorasi, pengumpulan bahan, crafting, dan pembangunan markas.
-4. Inventory dan penyimpanan progres.
-5. Multiplayer online, akun, sinkronisasi pemain, dan server.
-6. Optimasi performa serta ekspor APK Android.
+- Lingkungan 3D dasar dengan langit, pencahayaan, pulau, laut, dan pohon.
+- Karakter berbasis `CharacterBody3D` dengan gravitasi dan tabrakan.
+- Gerakan desktop: WASD atau tombol panah.
+- Lari: Shift; lompat: Space.
+- Kamera: tekan V untuk berganti first-person/third-person.
+- Lihat sekitar: gerakkan mouse; pada layar sentuh, geser sisi kanan layar.
 
-## Membuka proyek
+## Cara menjalankan
 
-1. Pasang Godot 4.x.
-2. Pilih **Import** lalu arahkan ke folder repository ini.
-3. Buka proyek dan jalankan scene utama.
+1. Instal Godot 4.x.
+2. Clone atau unduh repository ini.
+3. Di Godot, pilih **Import** dan buka `project.godot`.
+4. Jalankan proyek dengan tombol Play.
 
-## Catatan
+## Status dan batasan
 
-Aset, nama, karakter, dan desain akan dibuat orisinal. Proyek mengambil inspirasi umum dari genre survival pulau, bukan menyalin aset atau kode game lain.
+Ini adalah prototipe awal, bukan game lengkap. Kontrol joystick virtual, animasi karakter, aset lingkungan berkualitas produksi, inventory, crafting, pembangunan, penyimpanan, dan multiplayer online belum dibuat. Model karakter saat ini masih kapsul placeholder.
+
+## Roadmap
+
+1. Joystick virtual dan UI kontrol Android.
+2. Model karakter, animasi, dan kontrol sentuh lengkap.
+3. Sistem interaksi, pengumpulan sumber daya, inventory, dan crafting.
+4. Pembangunan markas dan penyimpanan progres.
+5. Multiplayer online dengan server otoritatif.
+6. Optimasi perangkat Android dan ekspor APK.
+
+Semua nama, aset, karakter, dan desain visual final akan dibuat orisinal; proyek hanya mengambil inspirasi dari genre survival pulau.
