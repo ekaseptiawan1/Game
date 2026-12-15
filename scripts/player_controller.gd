@@ -153,11 +153,6 @@ func _gather_target() -> void:
     var target := hit.get("collider") as Node
     if target == null:
         return
-    if target.is_in_group("storage_chests"):
-        active_chest = target
-        _refresh_chest_panel()
-        survival_hud.call("open_chest")
-        return
     if target.is_in_group("base_buildings") and dismantle_mode:
         var refund: Dictionary = building_system.call("dismantle_piece", target)
         if refund.is_empty():
@@ -166,7 +161,18 @@ func _gather_target() -> void:
         wood += int(refund.get("wood", 0))
         stone += int(refund.get("stone", 0))
         _update_inventory()
-        survival_hud.call("set_message", "Bangunan dibongkar. Pengembalian: %d kayu, %d batu." % [refund.get("wood", 0), refund.get("stone", 0)])
+        wood += int(refund.get("stored_wood", 0))
+        stone += int(refund.get("stored_stone", 0))
+        food += int(refund.get("stored_food", 0))
+        _update_inventory()
+        active_chest = null
+        survival_hud.call("close_chest")
+        survival_hud.call("set_message", "Bangunan dibongkar. Bahan dan isi peti dikembalikan.")
+        return
+    if target.is_in_group("storage_chests"):
+        active_chest = target
+        _refresh_chest_panel()
+        survival_hud.call("open_chest")
         return
     if not target.is_in_group("harvestable"):
         survival_hud.call("set_message", "Tidak ada objek yang bisa dikumpulkan di depanmu.")
