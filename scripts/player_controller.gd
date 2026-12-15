@@ -30,6 +30,7 @@ var hunger := 100.0
 var respawn_countdown := -1.0
 var spawn_position := Vector3.ZERO
 var last_hunger_warning := -1.0
+var building_system: Node3D
 
 func _ready() -> void:
     add_to_group("player")
@@ -45,6 +46,12 @@ func _ready() -> void:
     mobile_controls.connect("inventory_requested", _toggle_inventory)
     survival_hud.connect("craft_requested", _craft_hatchet)
     survival_hud.connect("eat_requested", _eat_food)
+    survival_hud.connect("build_selected", _select_building)
+    survival_hud.connect("place_build_requested", _place_building)
+    building_system = Node3D.new()
+    building_system.set_script(load("res://scripts/building_system.gd"))
+    get_tree().current_scene.add_child(building_system)
+    building_system.call("set_player", self)
     _update_inventory()
     _update_survival_hud()
     _apply_camera_mode()
@@ -87,6 +94,10 @@ func _unhandled_input(event: InputEvent) -> void:
             _toggle_inventory()
         elif event.keycode == KEY_F:
             _eat_food()
+        elif event.keycode == KEY_B:
+            survival_hud.call("toggle_build_menu")
+        elif event.keycode == KEY_G:
+            _place_building()
         elif event.keycode == KEY_ESCAPE:
             Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     if event is InputEventMouseButton and event.pressed:
@@ -175,6 +186,13 @@ func _craft_hatchet() -> void:
     has_hatchet = true
     _update_inventory()
     survival_hud.call("set_message", "Alat pengumpul dibuat! Hasil kayu dan batu menjadi 2x.")
+
+func _select_building(piece_name: String) -> void:
+    building_system.call("select_piece", piece_name)
+    survival_hud.call("set_message", "Mode bangun: %s. Tekan G atau PASANG." % piece_name)
+
+func _place_building() -> void:
+    building_system.call("place_selected")
 
 func _update_inventory() -> void:
     survival_hud.call("set_inventory", wood, stone, food, has_hatchet)
