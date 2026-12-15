@@ -60,7 +60,7 @@ func _build_character() -> void:
     var detail := _material(Color(0.82, 0.72, 0.55), 0.7)
 
     torso = _capsule("Torso", Vector3(0, 1.12, 0), 0.27, 0.72, shirt)
-    _capsule("Neck", Vector3(0, 1.53, 0), 0.095, 0.18, skin)
+    _capsule("Neck", Vector3(0, 1.53, 0), 0.095, 0.20, skin)
     head = _sphere("Head", Vector3(0, 1.70, 0), Vector3(0.22, 0.26, 0.21), skin)
     _sphere("Hair", Vector3(0, 1.84, 0.015), Vector3(0.225, 0.12, 0.22), hair)
     _box("Belt", Vector3(0, 0.79, 0), Vector3(0.48, 0.09, 0.30), boots)
@@ -68,10 +68,10 @@ func _build_character() -> void:
 
     left_arm = _pivot("LeftArm", Vector3(-0.34, 1.39, 0))
     _capsule("UpperArm", Vector3(0, -0.22, 0), 0.105, 0.46, shirt, left_arm)
-    _capsule("LeftHand", Vector3(0, -0.49, 0), 0.085, 0.16, skin, left_arm)
+    _capsule("LeftHand", Vector3(0, -0.49, 0), 0.085, 0.18, skin, left_arm)
     right_arm = _pivot("RightArm", Vector3(0.34, 1.39, 0))
     _capsule("UpperArm", Vector3(0, -0.22, 0), 0.105, 0.46, shirt, right_arm)
-    _capsule("RightHand", Vector3(0, -0.49, 0), 0.085, 0.16, skin, right_arm)
+    _capsule("RightHand", Vector3(0, -0.49, 0), 0.085, 0.18, skin, right_arm)
 
     left_leg = _pivot("LeftLeg", Vector3(-0.14, 0.77, 0))
     _capsule("Thigh", Vector3(0, -0.20, 0), 0.13, 0.43, pants, left_leg)
