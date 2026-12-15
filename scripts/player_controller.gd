@@ -5,6 +5,9 @@ extends CharacterBody3D
 @export var jump_velocity: float = 4.5
 @export var mouse_sensitivity: float = 0.0025
 @export var look_sensitivity_touch: float = 0.004
+@export var hunger_drain_rate: float = 0.12
+@export var starvation_damage_rate: float = 3.0
+@export var health_regen_rate: float = 1.5
 
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var spring_arm: SpringArm3D = $CameraPivot/SpringArm3D
@@ -22,9 +25,15 @@ var wood := 0
 var stone := 0
 var food := 0
 var has_hatchet := false
+var health := 100.0
+var hunger := 100.0
+var respawn_countdown := -1.0
+var spawn_position := Vector3.ZERO
+var last_hunger_warning := -1.0
 
 func _ready() -> void:
     add_to_group("player")
+    spawn_position = global_position
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     mobile_controls.connect("movement_changed", _on_mobile_movement_changed)
     mobile_controls.connect("look_changed", _on_mobile_look_changed)
@@ -35,8 +44,36 @@ func _ready() -> void:
     mobile_controls.connect("craft_requested", _craft_hatchet)
     mobile_controls.connect("inventory_requested", _toggle_inventory)
     survival_hud.connect("craft_requested", _craft_hatchet)
+    survival_hud.connect("eat_requested", _eat_food)
     _update_inventory()
+    _update_survival_hud()
     _apply_camera_mode()
+
+func _process(delta: float) -> void:
+    if respawn_countdown >= 0.0:
+        respawn_countdown -= delta
+        if respawn_countdown <= 0.0:
+            _respawn_player()
+        return
+
+    hunger = maxf(0.0, hunger - hunger_drain_rate * delta)
+    if hunger <= 0.0:
+        health = maxf(0.0, health - starvation_damage_rate * delta)
+        if last_hunger_warning < 0.0:
+            survival_hud.call("set_message", "Kelaparan! Cari buah liar secepatnya.")
+            last_hunger_warning = 0.0
+    else:
+        last_hunger_warning = -1.0
+        if hunger >= 60.0 and health < 100.0:
+            health = minf(100.0, health + health_regen_rate * delta)
+
+    if hunger > 0.0 and hunger <= 20.0 and int(Time.get_ticks_msec() / 4000.0) != int((Time.get_ticks_msec() - int(delta * 1000.0)) / 4000.0):
+        survival_hud.call("set_message", "Lapar! Gerakanmu menjadi lebih lambat.")
+    if health <= 0.0:
+        respawn_countdown = 3.0
+        velocity = Vector3.ZERO
+        survival_hud.call("set_message", "Kondisi kritis! Kembali ke area awal...")
+    _update_survival_hud()
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo:
@@ -48,6 +85,8 @@ func _unhandled_input(event: InputEvent) -> void:
             _craft_hatchet()
         elif event.keycode == KEY_I or event.keycode == KEY_TAB:
             _toggle_inventory()
+        elif event.keycode == KEY_F:
+            _eat_food()
         elif event.keycode == KEY_ESCAPE:
             Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     if event is InputEventMouseButton and event.pressed:
@@ -56,6 +95,9 @@ func _unhandled_input(event: InputEvent) -> void:
         _rotate_camera(event.relative * mouse_sensitivity)
 
 func _physics_process(delta: float) -> void:
+    if respawn_countdown >= 0.0:
+        velocity = Vector3.ZERO
+        return
     if not is_on_floor():
         velocity.y -= gravity * delta
     if (Input.is_key_pressed(KEY_SPACE) or mobile_jump_requested) and is_on_floor():
@@ -69,6 +111,8 @@ func _physics_process(delta: float) -> void:
     input_vector = (input_vector + mobile_move).limit_length(1.0)
     var direction := (transform.basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
     var speed := sprint_speed if mobile_sprint or Input.is_key_pressed(KEY_SHIFT) else walk_speed
+    if hunger <= 20.0:
+        speed *= 0.65
     if direction.length_squared() > 0.001:
         velocity.x = direction.x * speed
         velocity.z = direction.z * speed
@@ -106,6 +150,19 @@ func _gather_target() -> void:
     _update_inventory()
     survival_hud.call("set_message", "Mendapatkan %d %s." % [amount, str(gathered.get("name", kind))])
 
+func _eat_food() -> void:
+    if food <= 0:
+        survival_hud.call("set_message", "Tidak ada buah. Cari semak buah liar.")
+        return
+    if hunger >= 100.0:
+        survival_hud.call("set_message", "Kamu belum lapar.")
+        return
+    food -= 1
+    hunger = minf(100.0, hunger + 30.0)
+    _update_inventory()
+    _update_survival_hud()
+    survival_hud.call("set_message", "Kamu makan 1 buah. Rasa lapar berkurang.")
+
 func _craft_hatchet() -> void:
     if has_hatchet:
         survival_hud.call("set_message", "Alat pengumpul sudah dibuat.")
@@ -121,6 +178,19 @@ func _craft_hatchet() -> void:
 
 func _update_inventory() -> void:
     survival_hud.call("set_inventory", wood, stone, food, has_hatchet)
+
+func _update_survival_hud() -> void:
+    survival_hud.call("set_survival", health, hunger)
+
+func _respawn_player() -> void:
+    global_position = spawn_position
+    velocity = Vector3.ZERO
+    health = 60.0
+    hunger = 40.0
+    respawn_countdown = -1.0
+    last_hunger_warning = -1.0
+    _update_survival_hud()
+    survival_hud.call("set_message", "Kamu kembali ke area awal. Cari makanan dan jaga kesehatan.")
 
 func _toggle_inventory() -> void:
     survival_hud.call("toggle_inventory")
