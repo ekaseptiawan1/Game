@@ -100,11 +100,30 @@ func _make_mesh(piece_name: String) -> Mesh:
             box.size = Vector3(1.0, 0.25, 1.0)
     return box
 
+func dismantle_piece(piece: Node) -> Dictionary:
+    if piece == null or not piece.is_in_group("base_buildings"):
+        return {}
+    var piece_name := str(piece.get_meta("piece_type", ""))
+    if not RECIPES.has(piece_name):
+        return {}
+    var recipe: Dictionary = RECIPES[piece_name]
+    var refund := {
+        "wood": int(floor(float(recipe["wood"]) * 0.5)),
+        "stone": int(floor(float(recipe["stone"]) * 0.5))
+    }
+    piece.queue_free()
+    return refund
+
 func _create_piece(piece_name: String) -> Node3D:
     var body := StaticBody3D.new()
     body.name = piece_name.replace(" ", "")
     body.add_to_group("base_buildings")
     body.set_meta("piece_type", piece_name)
+    if piece_name == "Peti":
+        body.set_meta("stored_wood", 0)
+        body.set_meta("stored_stone", 0)
+        body.set_meta("stored_food", 0)
+        body.add_to_group("storage_chests")
     var wood_material := StandardMaterial3D.new()
     wood_material.albedo_color = Color(0.36, 0.22, 0.11)
     wood_material.roughness = 0.9
