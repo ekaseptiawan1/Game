@@ -11,7 +11,7 @@ extends CharacterBody3D
 @onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
 @onready var mobile_controls: Control = $MobileControls/TouchLayer
 @onready var character_visual: Node3D = $CharacterVisual
-@onready var survival_hud: CanvasLayer = $SurvivalHUD
+@onready var survival_hud: Node = $SurvivalHUD
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var first_person := false
@@ -25,13 +25,13 @@ var has_hatchet := false
 func _ready() -> void:
     add_to_group("player")
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-    mobile_controls.movement_changed.connect(_on_mobile_movement_changed)
-    mobile_controls.look_changed.connect(_on_mobile_look_changed)
-    mobile_controls.jump_requested.connect(_on_mobile_jump_requested)
-    mobile_controls.sprint_changed.connect(_on_mobile_sprint_changed)
-    mobile_controls.camera_toggle_requested.connect(_on_camera_toggle_requested)
-    mobile_controls.interact_requested.connect(_gather_target)
-    mobile_controls.craft_requested.connect(_craft_hatchet)
+    mobile_controls.connect("movement_changed", _on_mobile_movement_changed)
+    mobile_controls.connect("look_changed", _on_mobile_look_changed)
+    mobile_controls.connect("jump_requested", _on_mobile_jump_requested)
+    mobile_controls.connect("sprint_changed", _on_mobile_sprint_changed)
+    mobile_controls.connect("camera_toggle_requested", _on_camera_toggle_requested)
+    mobile_controls.connect("interact_requested", _gather_target)
+    mobile_controls.connect("craft_requested", _craft_hatchet)
     _update_inventory()
     _apply_camera_mode()
 
@@ -91,16 +91,16 @@ func _gather_target() -> void:
     var hit := get_world_3d().direct_space_state.intersect_ray(query)
 
     if hit.is_empty():
-        survival_hud.set_message("Tidak ada sumber daya di depanmu.")
+        survival_hud.call("set_message", "Tidak ada sumber daya di depanmu.")
         return
 
-    var target: Object = hit.get("collider")
+    var target := hit.get("collider") as Node
     if target == null or not target.is_in_group("harvestable"):
         survival_hud.set_message("Arahkan kamera ke pohon atau batu.")
         return
 
     var multiplier := 2 if has_hatchet else 1
-    var gathered: Dictionary = target.harvest(multiplier)
+    var gathered: Dictionary = target.call("harvest", multiplier)
     if gathered.is_empty():
         return
 
@@ -129,7 +129,7 @@ func _craft_hatchet() -> void:
     survival_hud.set_message("Alat pengumpul dibuat! Hasil kayu dan batu menjadi 2x.")
 
 func _update_inventory() -> void:
-    survival_hud.set_inventory(wood, stone, has_hatchet)
+    survival_hud.call("set_inventory", wood, stone, has_hatchet)
 
 func _rotate_camera(relative_motion: Vector2) -> void:
     rotate_y(-relative_motion.x)
