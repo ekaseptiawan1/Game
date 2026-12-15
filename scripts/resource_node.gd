@@ -1,6 +1,6 @@
 extends StaticBody3D
 
-@export_enum("wood", "stone") var resource_type: String = "wood"
+@export_enum("wood", "stone", "food") var resource_type: String = "wood"
 @export var resource_amount: int = 3
 @export var display_name: String = "Resource"
 
