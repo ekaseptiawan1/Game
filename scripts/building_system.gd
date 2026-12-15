@@ -117,6 +117,18 @@ func dismantle_piece(piece: Node) -> Dictionary:
     piece.queue_free()
     return refund
 
+func restore_piece(piece_name: String, piece_position: Vector3, piece_rotation: Vector3, stored_wood: int = 0, stored_stone: int = 0, stored_food: int = 0) -> void:
+    if not RECIPES.has(piece_name):
+        return
+    var piece := _create_piece(piece_name)
+    get_tree().current_scene.add_child(piece)
+    piece.global_position = piece_position
+    piece.rotation = piece_rotation
+    if piece_name == "Peti":
+        piece.set_meta("stored_wood", maxi(0, stored_wood))
+        piece.set_meta("stored_stone", maxi(0, stored_stone))
+        piece.set_meta("stored_food", maxi(0, stored_food))
+
 func _create_piece(piece_name: String) -> Node3D:
     var body := StaticBody3D.new()
     body.name = piece_name.replace(" ", "")
