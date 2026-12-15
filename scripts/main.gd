@@ -84,9 +84,9 @@ func _create_trees() -> void:
         var tree := StaticBody3D.new()
         tree.name = "PalmTree"
         tree.set_script(resource_script)
-        tree.resource_type = "wood"
-        tree.resource_amount = 3
-        tree.display_name = "pohon"
+        tree.set("resource_type", "wood")
+        tree.set("resource_amount", 3)
+        tree.set("display_name", "pohon")
         tree.position = Vector3(point.x, 0.0, point.y)
         add_child(tree)
 
@@ -130,9 +130,9 @@ func _create_rocks() -> void:
         var rock := StaticBody3D.new()
         rock.name = "StoneDeposit"
         rock.set_script(resource_script)
-        rock.resource_type = "stone"
-        rock.resource_amount = 2
-        rock.display_name = "batu"
+        rock.set("resource_type", "stone")
+        rock.set("resource_amount", 2)
+        rock.set("display_name", "batu")
         rock.position = Vector3(point.x, 0.0, point.y)
         add_child(rock)
 
