@@ -33,7 +33,8 @@ var last_hunger_warning := -1.0
 var building_system: Node3D
 var active_chest: Node
 var dismantle_mode := false
-const SAVE_PATH := "user://savegame.json"
+const SAVE_PATH_FORMAT := "user://save_slot_%d.json"
+var active_save_slot := 1
 
 func _ready() -> void:
     add_to_group("player")
@@ -57,6 +58,7 @@ func _ready() -> void:
     survival_hud.connect("dismantle_toggle_requested", _toggle_dismantle_mode)
     survival_hud.connect("save_requested", _save_game)
     survival_hud.connect("load_requested", _load_game)
+    survival_hud.connect("slot_selected", _select_save_slot)
     building_system = Node3D.new()
     building_system.set_script(load("res://scripts/building_system.gd"))
     get_tree().current_scene.add_child(building_system)
@@ -351,7 +353,8 @@ func _save_game() -> void:
         },
         "buildings": buildings
     }
-    var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+    var save_path := SAVE_PATH_FORMAT % active_save_slot
+    var file := FileAccess.open(save_path, FileAccess.WRITE)
     if file == null:
         survival_hud.call("set_message", "Gagal membuka berkas penyimpanan.")
         return
@@ -360,10 +363,11 @@ func _save_game() -> void:
     survival_hud.call("set_message", "Game berhasil disimpan.")
 
 func _load_game() -> void:
-    if not FileAccess.file_exists(SAVE_PATH):
-        survival_hud.call("set_message", "Belum ada save. Mulai petualangan baru!")
+    var save_path := SAVE_PATH_FORMAT % active_save_slot
+    if not FileAccess.file_exists(save_path):
+        survival_hud.call("set_message", "Slot %d masih kosong. Mulai dunia baru atau pilih slot lain." % active_save_slot)
         return
-    var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+    var file := FileAccess.open(save_path, FileAccess.READ)
     if file == null:
         survival_hud.call("set_message", "Berkas save tidak bisa dibaca.")
         return
@@ -405,3 +409,7 @@ func _load_game() -> void:
     _update_inventory()
     _update_survival_hud()
     survival_hud.call("set_message", "Save berhasil dimuat. Markas dan inventaris dipulihkan.")
+
+func _select_save_slot(slot_number: int) -> void:
+    active_save_slot = clampi(slot_number, 1, 3)
+    survival_hud.call("set_message", "Slot penyimpanan %d dipilih. Tekan MUAT untuk membuka atau SIMPAN untuk menyimpan dunia ini." % active_save_slot)
