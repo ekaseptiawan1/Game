@@ -2,6 +2,8 @@ extends CanvasLayer
 
 signal craft_requested
 signal eat_requested
+signal build_selected(piece_name: String)
+signal place_build_requested
 
 var status_label: Label
 var hint_label: Label
@@ -13,6 +15,7 @@ var health_bar: ProgressBar
 var hunger_bar: ProgressBar
 var health_value_label: Label
 var hunger_value_label: Label
+var build_panel: PanelContainer
 var inventory_open := false
 
 func _ready() -> void:
@@ -101,10 +104,56 @@ func _ready() -> void:
     close_button.pressed.connect(toggle_inventory)
     panel_content.add_child(close_button)
 
+    var build_button := Button.new()
+    build_button.text = "BANGUN"
+    build_button.position = Vector2(-154, 66)
+    build_button.size = Vector2(136, 42)
+    build_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    build_button.pressed.connect(toggle_build_menu)
+    root.add_child(build_button)
+
+    build_panel = PanelContainer.new()
+    build_panel.position = Vector2(-286, 118)
+    build_panel.size = Vector2(268, 300)
+    build_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    root.add_child(build_panel)
+    var build_content := VBoxContainer.new()
+    build_content.add_theme_constant_override("separation", 6)
+    build_panel.add_child(build_content)
+    var build_title := Label.new()
+    build_title.text = "KONSTRUKSI MARKAS"
+    build_content.add_child(build_title)
+    _add_build_option(build_content, "Lantai", "4 kayu")
+    _add_build_option(build_content, "Dinding", "3 kayu")
+    _add_build_option(build_content, "Pintu", "4 kayu")
+    _add_build_option(build_content, "Peti", "5 kayu + 2 batu")
+    _add_build_option(build_content, "Api unggun", "3 kayu + 2 batu")
+    var place_button := Button.new()
+    place_button.text = "PASANG DI DEPAN (G)"
+    place_button.pressed.connect(_on_place_build_pressed)
+    build_content.add_child(place_button)
+    var build_close := Button.new()
+    build_close.text = "TUTUP"
+    build_close.pressed.connect(toggle_build_menu)
+    build_content.add_child(build_close)
+    build_panel.visible = false
+
     inventory_panel.visible = false
     set_inventory(0, 0, 0, false)
     set_survival(100.0, 100.0)
     set_message("Kumpulkan buah liar dan makan saat lapar.")
+
+func _add_build_option(parent: VBoxContainer, piece_name: String, cost: String) -> void:
+    var option := Button.new()
+    option.text = "%s (%s)" % [piece_name, cost]
+    option.pressed.connect(func(): build_selected.emit(piece_name))
+    parent.add_child(option)
+
+func toggle_build_menu() -> void:
+    build_panel.visible = not build_panel.visible
+
+func _on_place_build_pressed() -> void:
+    place_build_requested.emit()
 
 func set_inventory(wood: int, stone: int, food: int, has_hatchet: bool) -> void:
     var tool_text := "Alat pengumpul: sudah dibuat" if has_hatchet else "Alat pengumpul: belum dibuat"
