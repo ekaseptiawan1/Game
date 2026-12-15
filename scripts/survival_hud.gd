@@ -11,6 +11,9 @@ signal dismantle_toggle_requested
 signal save_requested
 signal load_requested
 signal slot_selected(slot: int)
+signal world_name_changed(new_name: String)
+signal new_world_requested
+signal delete_world_requested
 
 var status_label: Label
 var hint_label: Label
@@ -29,6 +32,12 @@ var dismantle_button: Button
 var inventory_open := false
 var selected_slot := 1
 var slot_label: Label
+var world_name_input: LineEdit
+var world_info_label: Label
+var new_world_button: Button
+var delete_world_button: Button
+var new_world_confirm := false
+var delete_world_confirm := false
 
 func _ready() -> void:
     var root := Control.new()
@@ -109,6 +118,40 @@ func _ready() -> void:
     load_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
     load_button.pressed.connect(func(): load_requested.emit())
     root.add_child(load_button)
+
+    world_info_label = Label.new()
+    world_info_label.position = Vector2(-224, 304)
+    world_info_label.size = Vector2(206, 64)
+    world_info_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    world_info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    world_info_label.text = "Slot 1: kosong"
+    root.add_child(world_info_label)
+
+    world_name_input = LineEdit.new()
+    world_name_input.position = Vector2(-224, 372)
+    world_name_input.size = Vector2(206, 34)
+    world_name_input.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    world_name_input.placeholder_text = "Nama dunia"
+    world_name_input.text = "Pulau Baru"
+    world_name_input.text_submitted.connect(_on_world_name_submitted)
+    world_name_input.focus_exited.connect(_on_world_name_focus_exited)
+    root.add_child(world_name_input)
+
+    new_world_button = Button.new()
+    new_world_button.text = "DUNIA BARU"
+    new_world_button.position = Vector2(-224, 410)
+    new_world_button.size = Vector2(206, 36)
+    new_world_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    new_world_button.pressed.connect(_on_new_world_pressed)
+    root.add_child(new_world_button)
+
+    delete_world_button = Button.new()
+    delete_world_button.text = "HAPUS DUNIA"
+    delete_world_button.position = Vector2(-224, 450)
+    delete_world_button.size = Vector2(206, 36)
+    delete_world_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    delete_world_button.pressed.connect(_on_delete_world_pressed)
+    root.add_child(delete_world_button)
 
     var open_button := Button.new()
     open_button.text = "TAS / CRAFT"
@@ -292,3 +335,48 @@ func _on_craft_pressed() -> void:
 
 func _on_eat_pressed() -> void:
     eat_requested.emit()
+
+func _on_world_name_submitted(value: String) -> void:
+    world_name_changed.emit(value)
+
+func _on_world_name_focus_exited() -> void:
+    world_name_changed.emit(world_name_input.text)
+
+func _on_new_world_pressed() -> void:
+    if not new_world_confirm:
+        new_world_confirm = true
+        new_world_button.text = "KONFIRMASI DUNIA BARU?"
+        set_message("Tekan sekali lagi untuk memulai dunia baru di slot aktif. Progres slot ini akan diganti saat kamu menyimpan.")
+        return
+    new_world_confirm = false
+    new_world_button.text = "DUNIA BARU"
+    world_name_changed.emit(world_name_input.text)
+    new_world_requested.emit()
+
+func _on_delete_world_pressed() -> void:
+    if not delete_world_confirm:
+        delete_world_confirm = true
+        delete_world_button.text = "YAKIN HAPUS SLOT?"
+        set_message("Tekan sekali lagi untuk menghapus permanen save pada slot aktif.")
+        return
+    delete_world_confirm = false
+    delete_world_button.text = "HAPUS DUNIA"
+    delete_world_requested.emit()
+
+func get_world_name() -> String:
+    return world_name_input.text
+
+func set_world_name(value: String) -> void:
+    world_name_input.text = value
+
+func set_world_details(value: String, saved_at: String, playtime: float, slot_number: int) -> void:
+    var total_seconds := maxi(0, int(playtime))
+    var hours := total_seconds / 3600
+    var minutes := (total_seconds % 3600) / 60
+    world_info_label.text = "SLOT %d: %s\nSimpan: %s\nWaktu bermain: %02d:%02d" % [slot_number, value, saved_at, hours, minutes]
+    if world_name_input != null:
+        world_name_input.text = value
+
+func set_slot_empty(slot_number: int) -> void:
+    world_info_label.text = "SLOT %d: KOSONG\nBelum ada dunia tersimpan." % slot_number
+    world_name_input.text = "Pulau Baru"
