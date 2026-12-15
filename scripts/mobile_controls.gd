@@ -7,6 +7,7 @@ signal sprint_changed(active: bool)
 signal camera_toggle_requested
 signal interact_requested
 signal craft_requested
+signal inventory_requested
 
 const JOYSTICK_RADIUS := 62.0
 const BUTTON_RADIUS := 34.0
@@ -16,8 +17,6 @@ var look_touch_id := -1
 var joystick_origin := Vector2.ZERO
 var joystick_vector := Vector2.ZERO
 var sprint_active := false
-var jump_flash := false
-var camera_flash := false
 
 func _ready() -> void:
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -41,6 +40,8 @@ func _gui_input(event: InputEvent) -> void:
                     craft_requested.emit()
                 elif _is_camera_button(event.position, screen_size):
                     camera_toggle_requested.emit()
+                elif _is_inventory_button(event.position, screen_size):
+                    inventory_requested.emit()
                 elif _is_sprint_button(event.position, screen_size):
                     sprint_active = true
                     sprint_changed.emit(true)
@@ -72,6 +73,8 @@ func _gui_input(event: InputEvent) -> void:
             craft_requested.emit()
         elif _is_camera_button(event.position, screen_size):
             camera_toggle_requested.emit()
+        elif _is_inventory_button(event.position, screen_size):
+            inventory_requested.emit()
         elif _is_sprint_button(event.position, screen_size):
             sprint_active = not sprint_active
             sprint_changed.emit(sprint_active)
@@ -98,6 +101,9 @@ func _is_interact_button(p: Vector2, s: Vector2) -> bool:
 func _is_craft_button(p: Vector2, s: Vector2) -> bool:
     return p.distance_to(Vector2(s.x - 240.0, s.y - 104.0)) <= BUTTON_RADIUS + 12.0
 
+func _is_inventory_button(p: Vector2, s: Vector2) -> bool:
+    return p.distance_to(Vector2(s.x - 76.0, s.y - 280.0)) <= BUTTON_RADIUS + 12.0
+
 func _draw() -> void:
     var s := get_viewport_rect().size
     var base := joystick_origin if move_touch_id != -1 else Vector2(110.0, s.y - 132.0)
@@ -109,6 +115,7 @@ func _draw() -> void:
     _draw_button(Vector2(s.x - 76.0, s.y - 104.0), "FPS", Color(0.55, 0.4, 0.12, 0.55))
     _draw_button(Vector2(s.x - 240.0, s.y - 190.0), "AMBIL", Color(0.12, 0.48, 0.32, 0.58))
     _draw_button(Vector2(s.x - 240.0, s.y - 104.0), "BUAT", Color(0.48, 0.34, 0.12, 0.58))
+    _draw_button(Vector2(s.x - 76.0, s.y - 280.0), "TAS", Color(0.35, 0.3, 0.55, 0.58))
 
 func _draw_button(center: Vector2, caption: String, color: Color) -> void:
     draw_circle(center, BUTTON_RADIUS, color)
