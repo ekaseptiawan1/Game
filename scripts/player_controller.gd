@@ -35,10 +35,14 @@ var active_chest: Node
 var dismantle_mode := false
 const SAVE_PATH_FORMAT := "user://save_slot_%d.json"
 var active_save_slot := 1
+var world_name := "Pulau Baru"
+var total_playtime_seconds := 0.0
+var session_start_msec := 0
 
 func _ready() -> void:
     add_to_group("player")
     spawn_position = global_position
+    session_start_msec = Time.get_ticks_msec()
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     mobile_controls.connect("movement_changed", _on_mobile_movement_changed)
     mobile_controls.connect("look_changed", _on_mobile_look_changed)
@@ -59,6 +63,9 @@ func _ready() -> void:
     survival_hud.connect("save_requested", _save_game)
     survival_hud.connect("load_requested", _load_game)
     survival_hud.connect("slot_selected", _select_save_slot)
+    survival_hud.connect("world_name_changed", _set_world_name)
+    survival_hud.connect("new_world_requested", _start_new_world)
+    survival_hud.connect("delete_world_requested", _delete_active_world)
     building_system = Node3D.new()
     building_system.set_script(load("res://scripts/building_system.gd"))
     get_tree().current_scene.add_child(building_system)
@@ -66,6 +73,7 @@ func _ready() -> void:
     _update_inventory()
     _update_survival_hud()
     _apply_camera_mode()
+    _refresh_active_slot_info()
     call_deferred("_load_game")
 
 func _process(delta: float) -> void:
@@ -342,8 +350,13 @@ func _save_game() -> void:
             "stored_stone": int(piece.get_meta("stored_stone", 0)),
             "stored_food": int(piece.get_meta("stored_food", 0))
         })
+    total_playtime_seconds += float(Time.get_ticks_msec() - session_start_msec) / 1000.0
+    session_start_msec = Time.get_ticks_msec()
     var save_data := {
-        "version": 1,
+        "version": 2,
+        "world_name": world_name,
+        "saved_at": Time.get_datetime_string_from_system(),
+        "playtime_seconds": total_playtime_seconds,
         "player": {
             "position": [global_position.x, global_position.y, global_position.z],
             "rotation": [rotation.x, rotation.y, rotation.z],
@@ -360,7 +373,8 @@ func _save_game() -> void:
         return
     file.store_string(JSON.stringify(save_data))
     file.close()
-    survival_hud.call("set_message", "Game berhasil disimpan.")
+    survival_hud.call("set_world_details", world_name, save_data["saved_at"], total_playtime_seconds, active_save_slot)
+    survival_hud.call("set_message", "Dunia \"%s\" berhasil disimpan di slot %d." % [world_name, active_save_slot])
 
 func _load_game() -> void:
     var save_path := SAVE_PATH_FORMAT % active_save_slot
@@ -376,6 +390,9 @@ func _load_game() -> void:
     if typeof(parsed) != TYPE_DICTIONARY or not parsed.has("player"):
         survival_hud.call("set_message", "Data save rusak atau tidak dikenal.")
         return
+    world_name = str(parsed.get("world_name", "Pulau Lama"))
+    total_playtime_seconds = maxf(0.0, float(parsed.get("playtime_seconds", 0.0)))
+    session_start_msec = Time.get_ticks_msec()
     var player_data: Dictionary = parsed["player"]
     var pos: Array = player_data.get("position", [0.0, 0.1, 0.0])
     if pos.size() >= 3:
@@ -408,8 +425,79 @@ func _load_game() -> void:
             int(item.get("stored_food", 0)))
     _update_inventory()
     _update_survival_hud()
-    survival_hud.call("set_message", "Save berhasil dimuat. Markas dan inventaris dipulihkan.")
+    survival_hud.call("set_world_name", world_name)
+    survival_hud.call("set_world_details", world_name, str(parsed.get("saved_at", "Tanggal tidak tersedia")), total_playtime_seconds, active_save_slot)
+    survival_hud.call("set_message", "Dunia \"%s\" berhasil dimuat. Markas dan inventaris dipulihkan." % world_name)
 
 func _select_save_slot(slot_number: int) -> void:
     active_save_slot = clampi(slot_number, 1, 3)
-    survival_hud.call("set_message", "Slot penyimpanan %d dipilih. Tekan MUAT untuk membuka atau SIMPAN untuk menyimpan dunia ini." % active_save_slot)
+    _refresh_active_slot_info()
+    survival_hud.call("set_message", "Slot %d dipilih. Gunakan MUAT, SIMPAN, atau buat dunia baru." % active_save_slot)
+
+func _set_world_name(new_name: String) -> void:
+    var cleaned := new_name.strip_edges()
+    if not cleaned.is_empty():
+        world_name = cleaned
+        survival_hud.call("set_world_details", world_name, "Belum disimpan", total_playtime_seconds, active_save_slot)
+
+func _refresh_active_slot_info() -> void:
+    var save_path := SAVE_PATH_FORMAT % active_save_slot
+    if not FileAccess.file_exists(save_path):
+        survival_hud.call("set_slot_empty", active_save_slot)
+        return
+    var file := FileAccess.open(save_path, FileAccess.READ)
+    if file == null:
+        survival_hud.call("set_slot_empty", active_save_slot)
+        return
+    var parsed: Variant = JSON.parse_string(file.get_as_text())
+    file.close()
+    if typeof(parsed) != TYPE_DICTIONARY:
+        survival_hud.call("set_slot_empty", active_save_slot)
+        return
+    survival_hud.call("set_world_details",
+        str(parsed.get("world_name", "Pulau Lama")),
+        str(parsed.get("saved_at", "Tanggal tidak tersedia")),
+        float(parsed.get("playtime_seconds", 0.0)),
+        active_save_slot)
+
+func _start_new_world() -> void:
+    world_name = str(survival_hud.call("get_world_name")).strip_edges()
+    if world_name.is_empty():
+        world_name = "Pulau Baru"
+    for existing in get_tree().get_nodes_in_group("base_buildings"):
+        existing.queue_free()
+    await get_tree().process_frame
+    global_position = spawn_position
+    rotation = Vector3.ZERO
+    velocity = Vector3.ZERO
+    health = 100.0
+    hunger = 100.0
+    wood = 0
+    stone = 0
+    food = 0
+    has_hatchet = false
+    active_chest = null
+    dismantle_mode = false
+    respawn_countdown = -1.0
+    total_playtime_seconds = 0.0
+    session_start_msec = Time.get_ticks_msec()
+    _update_inventory()
+    _update_survival_hud()
+    survival_hud.call("close_chest")
+    survival_hud.call("set_dismantle_mode", false)
+    survival_hud.call("set_world_name", world_name)
+    survival_hud.call("set_world_details", world_name, "Belum disimpan", 0.0, active_save_slot)
+    survival_hud.call("set_message", "Dunia baru siap. Tekan SIMPAN untuk menyimpannya ke slot %d." % active_save_slot)
+
+func _delete_active_world() -> void:
+    var save_path := SAVE_PATH_FORMAT % active_save_slot
+    if not FileAccess.file_exists(save_path):
+        survival_hud.call("set_message", "Slot %d sudah kosong." % active_save_slot)
+        _refresh_active_slot_info()
+        return
+    var error := DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+    if error == OK:
+        survival_hud.call("set_slot_empty", active_save_slot)
+        survival_hud.call("set_message", "Dunia di slot %d berhasil dihapus." % active_save_slot)
+    else:
+        survival_hud.call("set_message", "Gagal menghapus slot %d." % active_save_slot)
