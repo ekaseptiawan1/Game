@@ -10,6 +10,7 @@ const TREE_POSITIONS := [
 
 var player_scene: PackedScene = preload("res://scenes/player.tscn")
 var resource_script: Script = preload("res://scripts/resource_node.gd")
+var wildlife_script: Script = preload("res://scripts/wildlife.gd")
 
 func _ready() -> void:
     _create_environment()
@@ -17,6 +18,8 @@ func _ready() -> void:
     _create_island()
     _create_trees()
     _create_rocks()
+    _create_berry_bushes()
+    _create_wildlife()
     _spawn_player()
 
 func _create_environment() -> void:
@@ -30,7 +33,6 @@ func _create_environment() -> void:
     environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     world_environment.environment = environment
     add_child(world_environment)
-
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-48.0, -30.0, 0.0)
     sun.light_energy = 1.15
@@ -48,7 +50,6 @@ func _create_ocean() -> void:
     water.albedo_color = Color(0.035, 0.28, 0.42)
     water.metallic = 0.18
     water.roughness = 0.24
-    water.roughness = 0.24
     ocean.material_override = water
     add_child(ocean)
 
@@ -56,7 +57,6 @@ func _create_island() -> void:
     var ground := StaticBody3D.new()
     ground.name = "IslandGround"
     add_child(ground)
-
     var land := MeshInstance3D.new()
     var mesh := CylinderMesh.new()
     mesh.top_radius = ISLAND_RADIUS
@@ -70,7 +70,6 @@ func _create_island() -> void:
     grass.roughness = 1.0
     land.material_override = grass
     ground.add_child(land)
-
     var collision := CollisionShape3D.new()
     var shape := CylinderShape3D.new()
     shape.radius = ISLAND_RADIUS
@@ -86,10 +85,9 @@ func _create_trees() -> void:
         tree.set_script(resource_script)
         tree.set("resource_type", "wood")
         tree.set("resource_amount", 3)
-        tree.set("display_name", "pohon")
+        tree.set("display_name", "kayu")
         tree.position = Vector3(point.x, 0.0, point.y)
         add_child(tree)
-
         var trunk_collision := CollisionShape3D.new()
         var trunk_shape := CylinderShape3D.new()
         trunk_shape.radius = 0.55
@@ -97,7 +95,6 @@ func _create_trees() -> void:
         trunk_collision.shape = trunk_shape
         trunk_collision.position.y = 1.4
         tree.add_child(trunk_collision)
-
         var trunk := MeshInstance3D.new()
         var trunk_mesh := CylinderMesh.new()
         trunk_mesh.top_radius = 0.18
@@ -109,7 +106,6 @@ func _create_trees() -> void:
         bark.albedo_color = Color(0.30, 0.19, 0.10)
         trunk.material_override = bark
         tree.add_child(trunk)
-
         var crown := MeshInstance3D.new()
         var crown_mesh := SphereMesh.new()
         crown_mesh.radius = 1.15
@@ -122,10 +118,7 @@ func _create_trees() -> void:
         tree.add_child(crown)
 
 func _create_rocks() -> void:
-    var rock_positions := [
-        Vector2(-12, 3), Vector2(10, -13), Vector2(16, 10),
-        Vector2(-5, -13), Vector2(-17, -3), Vector2(3, 13)
-    ]
+    var rock_positions := [Vector2(-12, 3), Vector2(10, -13), Vector2(16, 10), Vector2(-5, -13), Vector2(-17, -3), Vector2(3, 13)]
     for point in rock_positions:
         var rock := StaticBody3D.new()
         rock.name = "StoneDeposit"
@@ -135,7 +128,6 @@ func _create_rocks() -> void:
         rock.set("display_name", "batu")
         rock.position = Vector3(point.x, 0.0, point.y)
         add_child(rock)
-
         var rock_mesh := MeshInstance3D.new()
         var sphere := SphereMesh.new()
         sphere.radius = 0.7
@@ -148,13 +140,61 @@ func _create_rocks() -> void:
         stone_material.roughness = 1.0
         rock_mesh.material_override = stone_material
         rock.add_child(rock_mesh)
-
         var rock_collision := CollisionShape3D.new()
         var rock_shape := SphereShape3D.new()
         rock_shape.radius = 0.72
         rock_collision.shape = rock_shape
         rock_collision.position.y = 0.42
         rock.add_child(rock_collision)
+
+func _create_berry_bushes() -> void:
+    var positions := [Vector2(-10, 5), Vector2(7, -9), Vector2(14, 5), Vector2(-4, 14), Vector2(3, 3)]
+    for point in positions:
+        var bush := StaticBody3D.new()
+        bush.name = "BerryBush"
+        bush.set_script(resource_script)
+        bush.set("resource_type", "food")
+        bush.set("resource_amount", 2)
+        bush.set("display_name", "buah liar")
+        bush.position = Vector3(point.x, 0.0, point.y)
+        add_child(bush)
+        var foliage := MeshInstance3D.new()
+        var foliage_mesh := SphereMesh.new()
+        foliage_mesh.radius = 0.72
+        foliage_mesh.height = 0.9
+        foliage.mesh = foliage_mesh
+        foliage.position.y = 0.55
+        foliage.scale = Vector3(1.25, 0.85, 1.0)
+        var leaf_material := StandardMaterial3D.new()
+        leaf_material.albedo_color = Color(0.12, 0.34, 0.15)
+        foliage.material_override = leaf_material
+        bush.add_child(foliage)
+        for berry_offset in [Vector3(-0.35, 0.75, 0.2), Vector3(0.28, 0.72, 0.25), Vector3(0.0, 0.92, -0.25)]:
+            var berry := MeshInstance3D.new()
+            var berry_mesh := SphereMesh.new()
+            berry_mesh.radius = 0.12
+            berry_mesh.height = 0.2
+            berry.mesh = berry_mesh
+            berry.position = berry_offset
+            var berry_material := StandardMaterial3D.new()
+            berry_material.albedo_color = Color(0.72, 0.08, 0.12)
+            berry.material_override = berry_material
+            bush.add_child(berry)
+        var bush_collision := CollisionShape3D.new()
+        var bush_shape := SphereShape3D.new()
+        bush_shape.radius = 0.8
+        bush_collision.shape = bush_shape
+        bush_collision.position.y = 0.55
+        bush.add_child(bush_collision)
+
+func _create_wildlife() -> void:
+    var positions := [Vector3(-8, 0, -5), Vector3(11, 0, 11), Vector3(-16, 0, 7), Vector3(4, 0, -14)]
+    for animal_position in positions:
+        var animal := Node3D.new()
+        animal.name = "IslandWildlife"
+        animal.set_script(wildlife_script)
+        animal.position = animal_position
+        add_child(animal)
 
 func _spawn_player() -> void:
     var player := player_scene.instantiate()
