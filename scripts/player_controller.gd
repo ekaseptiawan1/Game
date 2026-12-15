@@ -10,6 +10,7 @@ extends CharacterBody3D
 @onready var spring_arm: SpringArm3D = $CameraPivot/SpringArm3D
 @onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
 @onready var mobile_controls: Control = $MobileControls/TouchLayer
+@onready var character_visual: Node3D = $CharacterVisual
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var first_person := false
@@ -80,6 +81,7 @@ func _rotate_camera(relative_motion: Vector2) -> void:
 func _apply_camera_mode() -> void:
     spring_arm.spring_length = 0.0 if first_person else 4.0
     camera.position = Vector3(0.0, 0.0, -0.12) if first_person else Vector3.ZERO
+    character_visual.visible = not first_person
 
 func _on_mobile_movement_changed(value: Vector2) -> void:
     mobile_move = value
