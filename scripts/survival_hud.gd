@@ -23,6 +23,9 @@ var craft_button: Button
 var eat_button: Button
 var health_bar: ProgressBar
 var hunger_bar: ProgressBar
+var stamina_bar: ProgressBar
+var stamina_value_label: Label
+var swim_status_label: Label
 var health_value_label: Label
 var hunger_value_label: Label
 var build_panel: PanelContainer
@@ -68,15 +71,32 @@ func _ready() -> void:
     hunger_bar.show_percentage = false
     root.add_child(hunger_bar)
 
+    stamina_value_label = Label.new()
+    stamina_value_label.position = Vector2(18, 104)
+    stamina_value_label.text = "STAMINA: 100%"
+    stamina_value_label.add_theme_color_override("font_color", Color.WHITE)
+    root.add_child(stamina_value_label)
+    stamina_bar = ProgressBar.new()
+    stamina_bar.position = Vector2(18, 126)
+    stamina_bar.size = Vector2(210, 14)
+    stamina_bar.max_value = 100
+    stamina_bar.show_percentage = false
+    root.add_child(stamina_bar)
+    swim_status_label = Label.new()
+    swim_status_label.position = Vector2(18, 144)
+    swim_status_label.text = ""
+    swim_status_label.add_theme_color_override("font_color", Color(0.65, 0.88, 1.0))
+    root.add_child(swim_status_label)
+
     status_label = Label.new()
-    status_label.position = Vector2(18, 108)
+    status_label.position = Vector2(18, 166)
     status_label.add_theme_font_size_override("font_size", 16)
     status_label.add_theme_color_override("font_color", Color.WHITE)
     status_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
     root.add_child(status_label)
 
     hint_label = Label.new()
-    hint_label.position = Vector2(18, 134)
+    hint_label.position = Vector2(18, 192)
     hint_label.add_theme_font_size_override("font_size", 14)
     hint_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.65))
     hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -316,6 +336,11 @@ func set_inventory(wood: int, stone: int, food: int, has_hatchet: bool) -> void:
     craft_button.disabled = has_hatchet or wood < 3 or stone < 2
     craft_button.text = "SUDAH DIBUAT" if has_hatchet else "BUAT ALAT (3K + 2B)"
     eat_button.disabled = food <= 0
+
+func set_stamina(value: float, swimming: bool) -> void:
+    stamina_bar.value = value
+    stamina_value_label.text = "STAMINA: %d%%" % int(round(value))
+    swim_status_label.text = "BERENANG | LOMPAT: NAIK | CTRL/SELAM: MENYELAM" if swimming else ""
 
 func set_survival(health: float, hunger: float) -> void:
     health_bar.value = health
