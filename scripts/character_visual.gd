@@ -10,6 +10,7 @@ var torso: MeshInstance3D
 var head: MeshInstance3D
 var fishing_rod_model: Node3D
 var fish_spear_model: Node3D
+var hatchet_model: Node3D
 var stowed_rod_model: Node3D
 var stowed_spear_model: Node3D
 var tool_action := ""
@@ -29,8 +30,10 @@ func _process(delta: float) -> void:
     var swimming := bool(actor.get("is_swimming"))
     var has_rod := bool(actor.get("has_fishing_rod"))
     var has_spear := bool(actor.get("has_fish_spear"))
+    var has_hatchet := bool(actor.get("has_hatchet"))
     fishing_rod_model.visible = has_rod and not swimming
     fish_spear_model.visible = has_spear and not swimming
+    hatchet_model.visible = has_hatchet and not swimming and not has_rod and not has_spear
     stowed_rod_model.visible = has_rod and swimming
     stowed_spear_model.visible = has_spear and swimming
 
@@ -79,13 +82,24 @@ func _process(delta: float) -> void:
 
 func play_tool_action(action_name: String) -> void:
     tool_action = action_name
-    tool_action_time = 0.9 if action_name == "fish_cast" else 0.55
+    match action_name:
+        "fish_cast":
+            tool_action_time = 0.9
+        "fish_spear":
+            tool_action_time = 0.55
+        "chop", "mine":
+            tool_action_time = 0.82
+        "gather":
+            tool_action_time = 0.95
+        _:
+            tool_action_time = 0.55
 
 func _apply_tool_action(delta: float, swimming: bool) -> void:
     if tool_action_time <= 0.0:
         return
     tool_action_time = maxf(0.0, tool_action_time - delta)
-    var progress := 1.0 - tool_action_time / (0.9 if tool_action == "fish_cast" else 0.55)
+    var action_duration := 0.9 if tool_action == "fish_cast" else (0.82 if tool_action == "chop" or tool_action == "mine" else (0.95 if tool_action == "gather" else 0.55))
+    var progress := clampf(1.0 - tool_action_time / action_duration, 0.0, 1.0)
     if tool_action == "fish_cast":
         var cast_swing := sin(progress * PI)
         var anticipation := sin(progress * PI * 0.5)
@@ -102,6 +116,31 @@ func _apply_tool_action(delta: float, swimming: bool) -> void:
         left_arm.rotation.z = lerpf(left_arm.rotation.z, 0.34, delta * 12.0)
         right_arm.rotation.z = lerpf(right_arm.rotation.z, -0.08, delta * 12.0)
         torso.rotation.x = lerpf(torso.rotation.x, -0.12 - thrust * 0.08, delta * 12.0)
+    elif tool_action == "gather":
+        var crouch := sin(progress * PI)
+        var blend := 1.0 - exp(-delta * 15.0)
+        left_leg.rotation.x = lerp_angle(left_leg.rotation.x, -0.92 * crouch, blend)
+        right_leg.rotation.x = lerp_angle(right_leg.rotation.x, -0.78 * crouch, blend)
+        left_arm.rotation.x = lerp_angle(left_arm.rotation.x, -1.05 * crouch, blend)
+        right_arm.rotation.x = lerp_angle(right_arm.rotation.x, -1.18 * crouch, blend)
+        left_arm.rotation.z = lerp_angle(left_arm.rotation.z, 0.22, blend)
+        right_arm.rotation.z = lerp_angle(right_arm.rotation.z, -0.12, blend)
+        torso.rotation.x = lerp_angle(torso.rotation.x, 0.38 * crouch, blend)
+        head.rotation.x = lerp_angle(head.rotation.x, -0.18 * crouch, blend)
+        position.y = lerpf(position.y, -0.12 * crouch, blend)
+    elif tool_action == "chop" or tool_action == "mine":
+        var strike := absf(sin(progress * PI * 2.0))
+        var anticipation := sin(progress * PI)
+        var blend := 1.0 - exp(-delta * 18.0)
+        left_leg.rotation.x = lerp_angle(left_leg.rotation.x, -0.34, blend)
+        right_leg.rotation.x = lerp_angle(right_leg.rotation.x, -0.48, blend)
+        left_arm.rotation.x = lerp_angle(left_arm.rotation.x, -0.72 - strike * 0.16, blend)
+        left_arm.rotation.z = lerp_angle(left_arm.rotation.z, 0.32, blend)
+        right_arm.rotation.x = lerp_angle(right_arm.rotation.x, -1.05 + strike * 1.12, blend)
+        right_arm.rotation.z = lerp_angle(right_arm.rotation.z, -0.10, blend)
+        torso.rotation.x = lerp_angle(torso.rotation.x, -0.12 + anticipation * 0.22, blend)
+        head.rotation.x = lerp_angle(head.rotation.x, 0.08, blend)
+        position.y = lerpf(position.y, -0.035, blend)
     if tool_action_time <= 0.0:
         tool_action = ""
 
@@ -215,8 +254,30 @@ func _build_hand_tools() -> void:
     spear_tip.position.y = 0.25
     spear_tip.material_override = metal_material
     fish_spear_model.add_child(spear_tip)
+    hatchet_model = Node3D.new()
+    hatchet_model.name = "HatchetModel"
+    hatchet_model.position = Vector3(0.0, -0.49, -0.10)
+    hatchet_model.rotation.x = deg_to_rad(55.0)
+    right_arm.add_child(hatchet_model)
+    var hatchet_handle := MeshInstance3D.new()
+    var handle_mesh := CylinderMesh.new()
+    handle_mesh.top_radius = 0.025
+    handle_mesh.bottom_radius = 0.035
+    handle_mesh.height = 0.62
+    hatchet_handle.mesh = handle_mesh
+    hatchet_handle.position.y = -0.28
+    hatchet_handle.material_override = wood_material
+    hatchet_model.add_child(hatchet_handle)
+    var hatchet_head := MeshInstance3D.new()
+    var head_mesh := BoxMesh.new()
+    head_mesh.size = Vector3(0.28, 0.16, 0.09)
+    hatchet_head.mesh = head_mesh
+    hatchet_head.position = Vector3(0.0, 0.04, 0.0)
+    hatchet_head.material_override = metal_material
+    hatchet_model.add_child(hatchet_head)
     fishing_rod_model.visible = false
     fish_spear_model.visible = false
+    hatchet_model.visible = false
     stowed_rod_model = _create_stowed_tool("StowedRod", 1.25, wood_material, dark_material)
     stowed_rod_model.position = Vector3(0.18, 1.12, 0.17)
     stowed_rod_model.rotation = Vector3(deg_to_rad(-18.0), deg_to_rad(0.0), deg_to_rad(-24.0))
