@@ -33,42 +33,48 @@ func _process(delta: float) -> void:
     fish_spear_model.visible = has_spear and not swimming
     stowed_rod_model.visible = has_rod and swimming
     stowed_spear_model.visible = has_spear and swimming
+
     if swimming:
         _animate_swimming(delta, horizontal_speed)
         _apply_tool_action(delta, true)
         return
-    rotation.x = lerpf(rotation.x, 0.0, delta * 5.0)
-    var moving := horizontal_speed > 0.15 and actor.is_on_floor()
-    var sprinting := horizontal_speed > 5.8
-    var gait_speed := 12.0 if sprinting else 8.0
-    var gait_amount := clampf(horizontal_speed / 4.5, 0.0, 1.0) if moving else 0.0
-    var phase := time_passed * gait_speed * animation_rate
-
-    if moving:
-        left_leg.rotation.x = sin(phase) * 0.72 * gait_amount
-        right_leg.rotation.x = -sin(phase) * 0.72 * gait_amount
-        left_arm.rotation.x = -sin(phase) * 0.55 * gait_amount
-        right_arm.rotation.x = sin(phase) * 0.55 * gait_amount
-    else:
-        left_leg.rotation.x = lerp_angle(left_leg.rotation.x, 0.0, delta * 10.0)
-        right_leg.rotation.x = lerp_angle(right_leg.rotation.x, 0.0, delta * 10.0)
-        left_arm.rotation.x = lerp_angle(left_arm.rotation.x, 0.0, delta * 8.0)
-        right_arm.rotation.x = lerp_angle(right_arm.rotation.x, 0.0, delta * 8.0)
 
     var airborne := not actor.is_on_floor()
-    var target_torso_lean := -0.12 if airborne else (0.08 if sprinting and moving else 0.0)
-    torso.rotation.x = lerpf(torso.rotation.x, target_torso_lean, delta * 7.0)
-    head.rotation.x = lerpf(head.rotation.x, -target_torso_lean * 0.35, delta * 7.0)
+    var moving := horizontal_speed > 0.15 and not airborne
+    var sprinting := horizontal_speed > 5.8
+    var gait_speed := 13.5 if sprinting else 8.0
+    var gait_amount := clampf(horizontal_speed / (7.0 if sprinting else 4.5), 0.0, 1.0) if moving else 0.0
+    var phase := time_passed * gait_speed * animation_rate
+    var blend := 1.0 - exp(-delta * 12.0)
 
-    var bob := absf(sin(phase * 2.0)) * 0.035 * gait_amount if moving else sin(time_passed * 2.0) * 0.008
-    position.y = bob
+    var left_leg_x := sin(phase) * (0.88 if sprinting else 0.72) * gait_amount
+    var right_leg_x := -sin(phase) * (0.88 if sprinting else 0.72) * gait_amount
+    var left_arm_x := -sin(phase) * 0.55 * gait_amount
+    var right_arm_x := sin(phase) * 0.55 * gait_amount
 
     if airborne:
-        left_leg.rotation.x = lerpf(left_leg.rotation.x, -0.28, delta * 5.0)
-        right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.28, delta * 5.0)
-        left_arm.rotation.x = lerpf(left_arm.rotation.x, -0.45, delta * 5.0)
-        right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.45, delta * 5.0)
-    _apply_carry_pose(delta, has_rod, has_spear, moving, phase)
+        # A compact jump pose; the carry pose below keeps both hands on equipped tools.
+        left_leg_x = -0.34
+        right_leg_x = 0.42
+        left_arm_x = -0.42
+        right_arm_x = -0.42
+    left_leg.rotation.x = lerp_angle(left_leg.rotation.x, left_leg_x, blend)
+    right_leg.rotation.x = lerp_angle(right_leg.rotation.x, right_leg_x, blend)
+    if not has_rod and not has_spear:
+        left_arm.rotation.x = lerp_angle(left_arm.rotation.x, left_arm_x, blend)
+        right_arm.rotation.x = lerp_angle(right_arm.rotation.x, right_arm_x, blend)
+        left_arm.rotation.z = lerp_angle(left_arm.rotation.z, 0.0, blend)
+        right_arm.rotation.z = lerp_angle(right_arm.rotation.z, 0.0, blend)
+
+    var target_torso_lean := -0.18 if airborne else (0.13 if sprinting and moving else 0.0)
+    torso.rotation.x = lerp_angle(torso.rotation.x, target_torso_lean, blend * 0.72)
+    head.rotation.x = lerp_angle(head.rotation.x, -target_torso_lean * 0.35, blend)
+    var target_bob := absf(sin(phase * 2.0)) * 0.045 * gait_amount if moving else 0.0
+    if airborne:
+        target_bob = 0.025
+    position.y = lerpf(position.y, target_bob, blend)
+
+    _apply_carry_pose(delta, has_rod, has_spear, moving, phase, airborne, sprinting)
     _apply_tool_action(delta, false)
 
 func play_tool_action(action_name: String) -> void:
@@ -243,28 +249,30 @@ func _create_stowed_tool(node_name: String, length: float, shaft_material: Mater
     holder.add_child(end_piece)
     return holder
 
-func _apply_carry_pose(delta: float, has_rod: bool, has_spear: bool, moving: bool, phase: float) -> void:
+func _apply_carry_pose(delta: float, has_rod: bool, has_spear: bool, moving: bool, phase: float, airborne: bool, sprinting: bool) -> void:
     if not has_rod and not has_spear:
         left_arm.rotation.x = lerp_angle(left_arm.rotation.x, 0.0, delta * 8.0)
         left_arm.rotation.z = lerp_angle(left_arm.rotation.z, 0.0, delta * 8.0)
         right_arm.rotation.z = lerp_angle(right_arm.rotation.z, 0.0, delta * 8.0)
         return
 
-    var carry_bob := sin(phase * 2.0) * 0.035 if moving else 0.0
+    var carry_bob := sin(phase * 2.0) * (0.045 if sprinting else 0.025) if moving else 0.0
+    var jump_adjust := -0.12 if airborne else 0.0
+    var blend := 1.0 - exp(-delta * (13.0 if sprinting or airborne else 9.0))
     if has_rod:
         # The left hand supports the middle of the rod while the right hand holds its grip.
-        left_arm.rotation.x = lerpf(left_arm.rotation.x, -0.72 + carry_bob, delta * 9.0)
-        left_arm.rotation.z = lerpf(left_arm.rotation.z, 0.48, delta * 9.0)
-        right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.42 + carry_bob, delta * 9.0)
-        right_arm.rotation.z = lerpf(right_arm.rotation.z, -0.12, delta * 9.0)
-        torso.rotation.x = lerpf(torso.rotation.x, -0.035, delta * 5.0)
+        left_arm.rotation.x = lerp_angle(left_arm.rotation.x, -0.72 + carry_bob + jump_adjust, blend)
+        left_arm.rotation.z = lerp_angle(left_arm.rotation.z, 0.48, blend)
+        right_arm.rotation.x = lerp_angle(right_arm.rotation.x, -0.42 + carry_bob + jump_adjust, blend)
+        right_arm.rotation.z = lerp_angle(right_arm.rotation.z, -0.12, blend)
+        torso.rotation.x = lerp_angle(torso.rotation.x, -0.035 + (-0.10 if airborne else 0.0), blend * 0.7)
     elif has_spear:
         # Both arms brace the spear in front of the body while moving.
-        left_arm.rotation.x = lerpf(left_arm.rotation.x, -0.92 + carry_bob, delta * 9.0)
-        left_arm.rotation.z = lerpf(left_arm.rotation.z, 0.38, delta * 9.0)
-        right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.78 + carry_bob, delta * 9.0)
-        right_arm.rotation.z = lerpf(right_arm.rotation.z, -0.16, delta * 9.0)
-        torso.rotation.x = lerpf(torso.rotation.x, -0.07, delta * 5.0)
+        left_arm.rotation.x = lerp_angle(left_arm.rotation.x, -0.92 + carry_bob + jump_adjust, blend)
+        left_arm.rotation.z = lerp_angle(left_arm.rotation.z, 0.38, blend)
+        right_arm.rotation.x = lerp_angle(right_arm.rotation.x, -0.78 + carry_bob + jump_adjust, blend)
+        right_arm.rotation.z = lerp_angle(right_arm.rotation.z, -0.16, blend)
+        torso.rotation.x = lerp_angle(torso.rotation.x, -0.07 + (-0.10 if airborne else 0.0), blend * 0.7)
 
 func _material(color: Color, roughness: float) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
