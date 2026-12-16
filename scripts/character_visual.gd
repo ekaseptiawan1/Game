@@ -251,9 +251,6 @@ func _create_stowed_tool(node_name: String, length: float, shaft_material: Mater
 
 func _apply_carry_pose(delta: float, has_rod: bool, has_spear: bool, moving: bool, phase: float, airborne: bool, sprinting: bool) -> void:
     if not has_rod and not has_spear:
-        left_arm.rotation.x = lerp_angle(left_arm.rotation.x, 0.0, delta * 8.0)
-        left_arm.rotation.z = lerp_angle(left_arm.rotation.z, 0.0, delta * 8.0)
-        right_arm.rotation.z = lerp_angle(right_arm.rotation.z, 0.0, delta * 8.0)
         return
 
     var carry_bob := sin(phase * 2.0) * (0.045 if sprinting else 0.025) if moving else 0.0
