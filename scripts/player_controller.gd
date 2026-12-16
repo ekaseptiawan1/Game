@@ -24,8 +24,14 @@ var mobile_jump_requested := false
 var mobile_dive_active := false
 var is_swimming := false
 var stamina := 100.0
+var oxygen := 100.0
+var is_fully_submerged := false
+var oxygen_warning_timer := 0.0
 const WATER_LEVEL := -1.7
 const ISLAND_EDGE_RADIUS := 30.2
+const MAX_DIVE_DEPTH := 12.0
+const OXYGEN_DRAIN_RATE := 3.4
+const OXYGEN_REFILL_RATE := 22.0
 var wood := 0
 var stone := 0
 var food := 0
@@ -166,6 +172,19 @@ func _physics_process(delta: float) -> void:
     var swim_up_requested := Input.is_key_pressed(KEY_SPACE) or mobile_jump_requested
     mobile_jump_requested = false
 
+    is_fully_submerged = is_swimming and global_position.y < WATER_LEVEL - 0.55
+    if is_fully_submerged:
+        oxygen = maxf(0.0, oxygen - OXYGEN_DRAIN_RATE * delta)
+        if oxygen <= 0.0:
+            health = maxf(0.0, health - 6.0 * delta)
+            velocity.y = maxf(velocity.y, 1.8)
+            if oxygen_warning_timer <= 0.0:
+                survival_hud.call("set_message", "Oksigen habis! Segera naik ke permukaan.")
+                oxygen_warning_timer = 2.5
+    else:
+        oxygen = minf(100.0, oxygen + OXYGEN_REFILL_RATE * delta)
+    oxygen_warning_timer = maxf(0.0, oxygen_warning_timer - delta)
+
     if is_swimming:
         var swim_speed := 2.7
         if sprint_requested and stamina > 0.0:
@@ -174,7 +193,7 @@ func _physics_process(delta: float) -> void:
             swim_speed *= 0.75
         if stamina <= 0.0:
             swim_speed *= 0.65
-        if dive_requested and stamina > 0.0:
+        if dive_requested and stamina > 0.0 and oxygen > 0.0:
             velocity.y = -2.4
         elif swim_up_requested and stamina > 0.0:
             velocity.y = 2.8
@@ -194,6 +213,10 @@ func _physics_process(delta: float) -> void:
         var stamina_cost := 7.0 if dive_requested else (5.0 if sprint_requested else 2.5)
         stamina = maxf(0.0, stamina - stamina_cost * delta)
         move_and_slide()
+        var minimum_y := WATER_LEVEL - MAX_DIVE_DEPTH
+        if global_position.y < minimum_y:
+            global_position.y = minimum_y
+            velocity.y = maxf(velocity.y, 0.0)
         _update_swim_bubbles()
         _update_swimming_hud()
         return
@@ -262,6 +285,7 @@ func _update_swim_bubbles() -> void:
 
 func _update_swimming_hud() -> void:
     survival_hud.call("set_stamina", stamina, is_swimming)
+    survival_hud.call("set_oxygen", oxygen, is_fully_submerged)
 
 func _create_footstep_audio() -> void:
     footstep_rng.randomize()
@@ -454,6 +478,8 @@ func _respawn_player() -> void:
     velocity = Vector3.ZERO
     is_swimming = false
     stamina = 100.0
+    oxygen = 100.0
+    is_fully_submerged = false
     health = 60.0
     hunger = 40.0
     respawn_countdown = -1.0
@@ -523,7 +549,8 @@ func _save_game() -> void:
             "rotation": [rotation.x, rotation.y, rotation.z],
             "health": health, "hunger": hunger,
             "wood": wood, "stone": stone, "food": food,
-            "has_hatchet": has_hatchet
+            "has_hatchet": has_hatchet,
+            "oxygen": oxygen
         },
         "buildings": buildings
     }
@@ -567,6 +594,10 @@ func _load_game() -> void:
     stone = maxi(0, int(player_data.get("stone", 0)))
     food = maxi(0, int(player_data.get("food", 0)))
     has_hatchet = bool(player_data.get("has_hatchet", false))
+    oxygen = clampf(float(player_data.get("oxygen", 100.0)), 0.0, 100.0)
+    stamina = 100.0
+    is_swimming = false
+    is_fully_submerged = false
     for existing in get_tree().get_nodes_in_group("base_buildings"):
         existing.queue_free()
     await get_tree().process_frame
