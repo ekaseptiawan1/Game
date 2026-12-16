@@ -30,6 +30,9 @@ var lightning_timer := 0.0
 var lightning_cooldown := 0.0
 var rain_audio: AudioStreamPlayer
 var wind_audio: AudioStreamPlayer
+var ocean_audio: AudioStreamPlayer
+var thunder_audio: AudioStreamPlayer
+var thunder_delay_timer := -1.0
 
 func _ready() -> void:
     _create_environment()
@@ -193,6 +196,71 @@ func _create_ambient_audio() -> void:
     add_child(wind_audio)
     wind_audio.play()
 
+    ocean_audio = AudioStreamPlayer.new()
+    ocean_audio.name = "OceanWaves"
+    ocean_audio.stream = _make_wave_ambience()
+    ocean_audio.volume_db = -19.0
+    add_child(ocean_audio)
+    ocean_audio.play()
+
+    thunder_audio = AudioStreamPlayer.new()
+    thunder_audio.name = "DistantThunder"
+    thunder_audio.stream = _make_thunder_stream()
+    thunder_audio.volume_db = -5.0
+    add_child(thunder_audio)
+
+func _make_wave_ambience() -> AudioStreamWAV:
+    var sample_rate := 22050
+    var frame_count := int(sample_rate * 6.0)
+    var bytes := PackedByteArray()
+    bytes.resize(frame_count * 2)
+    var rng := RandomNumberGenerator.new()
+    rng.randomize()
+    var low_noise := 0.0
+    var high_noise := 0.0
+    for index in range(frame_count):
+        var progress := float(index) / float(frame_count)
+        var noise := rng.randf_range(-1.0, 1.0)
+        low_noise = lerpf(low_noise, noise, 0.012)
+        high_noise = lerpf(high_noise, noise, 0.32)
+        var swell := 0.42 + 0.58 * pow(0.5 + 0.5 * sin(progress * TAU * 2.0), 2.0)
+        var sample := clampf((low_noise * 0.72 + high_noise * 0.28) * swell * 0.2, -1.0, 1.0)
+        bytes.encode_s16(index * 2, int(sample * 32767.0))
+    var stream := AudioStreamWAV.new()
+    stream.format = AudioStreamWAV.FORMAT_16_BITS
+    stream.mix_rate = sample_rate
+    stream.stereo = false
+    stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+    stream.loop_begin = 0
+    stream.loop_end = frame_count
+    stream.data = bytes
+    return stream
+
+func _make_thunder_stream() -> AudioStreamWAV:
+    var sample_rate := 22050
+    var frame_count := int(sample_rate * 2.8)
+    var bytes := PackedByteArray()
+    bytes.resize(frame_count * 2)
+    var rng := RandomNumberGenerator.new()
+    rng.randomize()
+    var rumble := 0.0
+    for index in range(frame_count):
+        var progress := float(index) / float(frame_count)
+        var noise := rng.randf_range(-1.0, 1.0)
+        rumble = lerpf(rumble, noise, 0.018)
+        var attack := clampf(progress * 18.0, 0.0, 1.0)
+        var decay := exp(-progress * 3.2)
+        var crack := rng.randf_range(-1.0, 1.0) * exp(-progress * 24.0)
+        var low_wave := sin(progress * 92.0) * 0.35
+        var sample := clampf((rumble * 0.8 + low_wave + crack * 0.7) * attack * decay * 0.72, -1.0, 1.0)
+        bytes.encode_s16(index * 2, int(sample * 32767.0))
+    var stream := AudioStreamWAV.new()
+    stream.format = AudioStreamWAV.FORMAT_16_BITS
+    stream.mix_rate = sample_rate
+    stream.stereo = false
+    stream.data = bytes
+    return stream
+
 func _make_looping_noise(sample_rate: int, duration: float, amplitude: float, smoothing: float) -> AudioStreamWAV:
     var frame_count := int(sample_rate * duration)
     var bytes := PackedByteArray()
@@ -228,6 +296,11 @@ func _update_ambient_audio(delta: float) -> void:
         rain_audio.volume_db = lerpf(rain_audio.volume_db, rain_target, clampf(delta * 0.8, 0.0, 1.0))
     if wind_audio != null:
         wind_audio.volume_db = lerpf(wind_audio.volume_db, wind_target, clampf(delta * 0.45, 0.0, 1.0))
+    if ocean_audio != null and player_node != null:
+        var shore_distance := Vector2(player_node.global_position.x, player_node.global_position.z).length()
+        var shore_factor := clampf((shore_distance - 8.0) / 18.0, 0.0, 1.0)
+        var ocean_target := lerpf(-25.0, -15.0, shore_factor)
+        ocean_audio.volume_db = lerpf(ocean_audio.volume_db, ocean_target, clampf(delta * 0.35, 0.0, 1.0))
 
 func _choose_next_weather(initial: bool = false) -> void:
     weather_timer = 0.0
@@ -252,6 +325,13 @@ func _choose_next_weather(initial: bool = false) -> void:
         weather_label.text = "CUACA: " + weather_type
 
 func _update_weather(delta: float) -> void:
+    if thunder_delay_timer >= 0.0:
+        thunder_delay_timer -= delta
+        if thunder_delay_timer <= 0.0:
+            thunder_delay_timer = -1.0
+            if thunder_audio != null and weather_type == "BADAI":
+                thunder_audio.pitch_scale = weather_rng.randf_range(0.82, 1.08)
+                thunder_audio.play()
     var target_factor := 1.0 if weather_type == "CERAH" else (0.82 if weather_type == "HUJAN" else 0.62)
     weather_light_factor = move_toward(weather_light_factor, target_factor, delta * 0.055)
     if rain_particles != null and player_node != null:
@@ -266,6 +346,7 @@ func _update_weather(delta: float) -> void:
                 lightning_light.light_energy = 0.0
     elif weather_type == "BADAI" and lightning_cooldown <= 0.0 and weather_rng.randf() < delta * 0.12:
         lightning_timer = 0.28
+        thunder_delay_timer = weather_rng.randf_range(0.65, 1.8)
         lightning_cooldown = weather_rng.randf_range(3.0, 7.0)
         if lightning_light != null:
             lightning_light.global_position = (player_node.global_position if player_node != null else Vector3.ZERO) + Vector3(0.0, 16.0, 0.0)
