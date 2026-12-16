@@ -3,17 +3,30 @@ extends Node3D
 @export var move_speed: float = 1.1
 @export var flee_speed: float = 3.2
 @export var roam_radius: float = 7.0
+@export var max_health: float = 100.0
 
 var home_position := Vector3.ZERO
 var move_direction := Vector3.FORWARD
 var change_direction_time := 0.0
+var health := 100.0
+var hit_flash_time := 0.0
+var hit_material: StandardMaterial3D
+var defeated := false
 
 func _ready() -> void:
     home_position = global_position
+    health = max_health
+    add_to_group("wildlife")
     _build_animal()
+    _create_hitbox()
     _choose_direction()
 
 func _process(delta: float) -> void:
+    if defeated:
+        return
+    hit_flash_time = maxf(0.0, hit_flash_time - delta)
+    if hit_material != null:
+        hit_material.emission_enabled = hit_flash_time > 0.0
     change_direction_time -= delta
     var player := get_tree().get_first_node_in_group("player") as Node3D
     var fleeing := false
@@ -33,6 +46,35 @@ func _process(delta: float) -> void:
     if move_direction.length_squared() > 0.01:
         rotation.y = atan2(move_direction.x, move_direction.z)
 
+func _create_hitbox() -> void:
+    var body := StaticBody3D.new()
+    body.name = "WildlifeHitbox"
+    body.add_to_group("wildlife")
+    body.collision_layer = 1
+    body.collision_mask = 0
+    var shape_node := CollisionShape3D.new()
+    var shape := CapsuleShape3D.new()
+    shape.radius = 0.52
+    shape.height = 1.45
+    shape_node.shape = shape
+    shape_node.position.y = 0.72
+    body.add_child(shape_node)
+    add_child(body)
+
+func receive_hit(damage: float, push_direction: Vector3) -> void:
+    if defeated:
+        return
+    health = maxf(0.0, health - maxf(0.0, damage))
+    hit_flash_time = 0.18
+    move_direction = Vector3(push_direction.x, 0.0, push_direction.z).normalized()
+    change_direction_time = 1.0
+    if health <= 0.0:
+        defeated = true
+        set_process(false)
+        var fade := create_tween()
+        fade.tween_property(self, "scale", Vector3.ZERO, 0.35)
+        fade.tween_callback(queue_free)
+
 func _choose_direction() -> void:
     var angle := randf_range(0.0, TAU)
     move_direction = Vector3(sin(angle), 0.0, cos(angle))
@@ -41,6 +83,7 @@ func _choose_direction() -> void:
 func _build_animal() -> void:
     var fur := StandardMaterial3D.new()
     fur.albedo_color = Color(0.58, 0.43, 0.27)
+    hit_material = fur
     var dark_fur := StandardMaterial3D.new()
     dark_fur.albedo_color = Color(0.28, 0.20, 0.13)
     _add_sphere("Body", Vector3(0.0, 0.65, 0.0), Vector3(0.75, 0.48, 0.42), fur)
