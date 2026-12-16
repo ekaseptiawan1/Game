@@ -27,6 +27,11 @@ Prototipe game survival pulau 3D untuk Android, dibuat dengan Godot 4.
 - Animasi prosedural untuk ayunan kapak, tusukan tombak, reaksi terkena serangan, dan gerakan menghindar.
 - Menghindar memakai 18 stamina, memiliki cooldown, dan memberi jendela singkat untuk menghindari damage dari sistem damage.
 - Kontrol PC: klik kiri untuk menyerang dan Q untuk menghindar. Android: tombol SERANG dan HINDAR pada kontrol layar.
+- Sistem pertarungan dasar: serangan kapak dan tombak ikan ke satwa liar dalam jangkauan, dengan cooldown dan nilai damage yang berbeda.
+- Satwa liar memiliki 100 HP, menerima hit dengan efek kilat singkat, terdorong menjauh, lalu menghilang dengan transisi sederhana saat HP habis.
+- Animasi prosedural untuk ayunan kapak, tusukan tombak, reaksi terkena serangan, dan gerakan menghindar.
+- Menghindar memakai 18 stamina, memiliki cooldown, dan memberi jendela singkat untuk menghindari damage dari sistem damage.
+- Kontrol PC: klik kiri untuk menyerang dan Q untuk menghindar. Android: tombol SERANG dan HINDAR pada kontrol layar.
 - Kamera first-person dan third-person.
 - Satwa liar sederhana berkeliaran di pulau dan menjauh saat pemain mendekat.
 - Semak buah liar yang dapat dipanen untuk menambah persediaan makanan.
