@@ -20,6 +20,11 @@ func _process(delta: float) -> void:
         return
 
     var horizontal_speed := Vector2(actor.velocity.x, actor.velocity.z).length()
+    var swimming := bool(actor.get("is_swimming"))
+    if swimming:
+        _animate_swimming(delta, horizontal_speed)
+        return
+    rotation.x = lerpf(rotation.x, 0.0, delta * 5.0)
     var moving := horizontal_speed > 0.15 and actor.is_on_floor()
     var sprinting := horizontal_speed > 5.8
     var gait_speed := 12.0 if sprinting else 8.0
@@ -50,6 +55,21 @@ func _process(delta: float) -> void:
         right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.28, delta * 5.0)
         left_arm.rotation.x = lerpf(left_arm.rotation.x, -0.45, delta * 5.0)
         right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.45, delta * 5.0)
+
+func _animate_swimming(delta: float, horizontal_speed: float) -> void:
+    var swim_phase := time_passed * (7.0 if horizontal_speed > 0.2 else 3.5) * animation_rate
+    rotation.x = lerpf(rotation.x, -0.92, delta * 4.5)
+    position.y = 0.18 + sin(swim_phase * 1.4) * 0.045
+    var arm_stroke := sin(swim_phase) * 0.62
+    left_arm.rotation.x = lerpf(left_arm.rotation.x, -0.65 + arm_stroke, delta * 9.0)
+    right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.65 - arm_stroke, delta * 9.0)
+    left_arm.rotation.z = lerpf(left_arm.rotation.z, -0.18, delta * 7.0)
+    right_arm.rotation.z = lerpf(right_arm.rotation.z, 0.18, delta * 7.0)
+    var kick := sin(swim_phase * 1.7) * 0.48
+    left_leg.rotation.x = lerpf(left_leg.rotation.x, kick, delta * 8.0)
+    right_leg.rotation.x = lerpf(right_leg.rotation.x, -kick, delta * 8.0)
+    torso.rotation.x = lerpf(torso.rotation.x, 0.08, delta * 6.0)
+    head.rotation.x = lerpf(head.rotation.x, -0.08, delta * 6.0)
 
 func _build_character() -> void:
     var skin := _material(Color(0.72, 0.48, 0.32), 0.82)
