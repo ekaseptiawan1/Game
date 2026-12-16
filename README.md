@@ -50,8 +50,8 @@ Ini masih prototipe awal. Sistem kesehatan dan lapar memakai angka sederhana; ef
 
 ## Roadmap
 
-1. Menambahkan variasi suara lingkungan dan efek permukaan yang lebih lengkap.
-2. Menambahkan efek visual lingkungan yang lebih kaya.
+1. Menambahkan sistem menyelam yang lebih dalam dengan batas kedalaman dan indikator oksigen.
+2. Menambahkan interaksi air seperti berenang di sekitar terumbu dan objek bawah laut.
 3. Sinkronisasi cloud untuk progres permainan.
 4. Mengembangkan multiplayer online, optimasi Android, dan ekspor APK.
 
