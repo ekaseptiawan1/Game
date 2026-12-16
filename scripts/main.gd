@@ -11,6 +11,7 @@ const TREE_POSITIONS := [
 var player_scene: PackedScene = preload("res://scenes/player.tscn")
 var resource_script: Script = preload("res://scripts/resource_node.gd")
 var wildlife_script: Script = preload("res://scripts/wildlife.gd")
+var underwater_ecosystem_script: Script = preload("res://scripts/underwater_ecosystem.gd")
 
 @export var full_day_duration_seconds: float = 720.0
 var day_time_seconds := 21600.0
@@ -42,6 +43,7 @@ func _ready() -> void:
     _create_rocks()
     _create_berry_bushes()
     _create_underwater_exploration()
+    _create_underwater_ecosystem()
     _create_wildlife()
     _spawn_player()
     _create_time_hud()
@@ -601,6 +603,12 @@ func _create_underwater_exploration() -> void:
         shell_collision.shape = shell_shape
         shell_collision.position.y = 0.08
         pearl_node.add_child(shell_collision)
+
+func _create_underwater_ecosystem() -> void:
+    var ecosystem := Node3D.new()
+    ecosystem.name = "UnderwaterEcosystem"
+    ecosystem.set_script(underwater_ecosystem_script)
+    add_child(ecosystem)
 
 func _create_wildlife() -> void:
     var positions := [Vector3(-8, 0, -5), Vector3(11, 0, 11), Vector3(-16, 0, 7), Vector3(4, 0, -14)]
