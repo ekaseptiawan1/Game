@@ -30,6 +30,7 @@ var oxygen_warning_timer := 0.0
 const WATER_LEVEL := -1.7
 const ISLAND_EDGE_RADIUS := 30.2
 const MAX_DIVE_DEPTH := 12.0
+const PLAYER_HEAD_HEIGHT := 2.0
 const OXYGEN_DRAIN_RATE := 3.4
 const OXYGEN_REFILL_RATE := 22.0
 var wood := 0
@@ -172,7 +173,7 @@ func _physics_process(delta: float) -> void:
     var swim_up_requested := Input.is_key_pressed(KEY_SPACE) or mobile_jump_requested
     mobile_jump_requested = false
 
-    is_fully_submerged = is_swimming and global_position.y < WATER_LEVEL - 0.55
+    is_fully_submerged = is_swimming and global_position.y < WATER_LEVEL - PLAYER_HEAD_HEIGHT
     if is_fully_submerged:
         oxygen = maxf(0.0, oxygen - OXYGEN_DRAIN_RATE * delta)
         if oxygen <= 0.0:
@@ -213,7 +214,7 @@ func _physics_process(delta: float) -> void:
         var stamina_cost := 7.0 if dive_requested else (5.0 if sprint_requested else 2.5)
         stamina = maxf(0.0, stamina - stamina_cost * delta)
         move_and_slide()
-        var minimum_y := WATER_LEVEL - MAX_DIVE_DEPTH
+        var minimum_y := WATER_LEVEL - MAX_DIVE_DEPTH - PLAYER_HEAD_HEIGHT
         if global_position.y < minimum_y:
             global_position.y = minimum_y
             velocity.y = maxf(velocity.y, 0.0)
@@ -285,7 +286,7 @@ func _update_swim_bubbles() -> void:
 
 func _update_swimming_hud() -> void:
     survival_hud.call("set_stamina", stamina, is_swimming)
-    survival_hud.call("set_oxygen", oxygen, is_fully_submerged, maxf(0.0, WATER_LEVEL - global_position.y))
+    survival_hud.call("set_oxygen", oxygen, is_fully_submerged, maxf(0.0, WATER_LEVEL - (global_position.y + PLAYER_HEAD_HEIGHT)))
 
 func _create_footstep_audio() -> void:
     footstep_rng.randomize()
