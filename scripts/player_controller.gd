@@ -38,11 +38,15 @@ var active_save_slot := 1
 var world_name := "Pulau Baru"
 var total_playtime_seconds := 0.0
 var session_start_msec := 0
+var footstep_audio: AudioStreamPlayer
+var footstep_timer := 0.0
+var footstep_rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
     add_to_group("player")
     spawn_position = global_position
     session_start_msec = Time.get_ticks_msec()
+    _create_footstep_audio()
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     mobile_controls.connect("movement_changed", _on_mobile_movement_changed)
     mobile_controls.connect("look_changed", _on_mobile_look_changed)
@@ -157,6 +161,46 @@ func _physics_process(delta: float) -> void:
         velocity.x = move_toward(velocity.x, 0.0, walk_speed * 5.0 * delta)
         velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
     move_and_slide()
+    _update_footsteps(delta, direction, speed)
+
+func _create_footstep_audio() -> void:
+    footstep_rng.randomize()
+    footstep_audio = AudioStreamPlayer.new()
+    footstep_audio.name = "FootstepAudio"
+    footstep_audio.stream = _make_footstep_stream()
+    footstep_audio.volume_db = -8.0
+    add_child(footstep_audio)
+
+func _make_footstep_stream() -> AudioStreamWAV:
+    var sample_rate := 22050
+    var frame_count := int(sample_rate * 0.16)
+    var bytes := PackedByteArray()
+    bytes.resize(frame_count * 2)
+    var low_component := 0.0
+    for index in range(frame_count):
+        var progress := float(index) / float(frame_count)
+        var envelope := pow(1.0 - progress, 3.0)
+        var noise := footstep_rng.randf_range(-1.0, 1.0)
+        low_component = lerpf(low_component, noise, 0.16)
+        var thump := sin(progress * PI * 7.0) * 0.22
+        var sample := clampf((noise * 0.42 + low_component * 0.5 + thump) * envelope * 0.48, -1.0, 1.0)
+        bytes.encode_s16(index * 2, int(sample * 32767.0))
+    var stream := AudioStreamWAV.new()
+    stream.format = AudioStreamWAV.FORMAT_16_BITS
+    stream.mix_rate = sample_rate
+    stream.stereo = false
+    stream.data = bytes
+    return stream
+
+func _update_footsteps(delta: float, direction: Vector3, speed: float) -> void:
+    if not is_on_floor() or direction.length_squared() <= 0.001 or Vector2(velocity.x, velocity.z).length() < 0.7:
+        footstep_timer = 0.0
+        return
+    footstep_timer -= delta
+    if footstep_timer <= 0.0 and footstep_audio != null:
+        footstep_audio.pitch_scale = footstep_rng.randf_range(0.92, 1.08)
+        footstep_audio.play()
+        footstep_timer = 0.34 if speed > walk_speed + 0.5 else 0.48
 
 func _gather_target() -> void:
     var center := camera.get_viewport().get_visible_rect().size * 0.5
