@@ -17,6 +17,17 @@ var day_time_seconds := 21600.0
 var island_environment: Environment
 var sun_light: DirectionalLight3D
 var time_label: Label
+var player_node: Node3D
+var rain_particles: CPUParticles3D
+var weather_label: Label
+var lightning_light: OmniLight3D
+var weather_rng := RandomNumberGenerator.new()
+var weather_timer := 0.0
+var weather_duration := 120.0
+var weather_type := "CERAH"
+var weather_light_factor := 1.0
+var lightning_timer := 0.0
+var lightning_cooldown := 0.0
 
 func _ready() -> void:
     _create_environment()
@@ -28,6 +39,7 @@ func _ready() -> void:
     _create_wildlife()
     _spawn_player()
     _create_time_hud()
+    _create_weather_system()
 
 func _create_environment() -> void:
     var world_environment := WorldEnvironment.new()
@@ -59,6 +71,10 @@ func _create_environment() -> void:
 func _process(delta: float) -> void:
     day_time_seconds = fposmod(day_time_seconds + (86400.0 / maxf(full_day_duration_seconds, 60.0)) * delta, 86400.0)
     _update_day_night()
+    weather_timer += delta
+    if weather_timer >= weather_duration:
+        _choose_next_weather()
+    _update_weather(delta)
 
 func _create_time_hud() -> void:
     var layer := CanvasLayer.new()
@@ -84,10 +100,10 @@ func _update_day_night() -> void:
     var daylight := maxf(0.0, sin(phase))
     var sun_elevation := sin(phase)
     sun_light.rotation_degrees = Vector3(-sun_elevation * 75.0, -30.0, 0.0)
-    sun_light.light_energy = lerpf(0.035, 1.25, pow(daylight, 0.65))
+    sun_light.light_energy = lerpf(0.035, 1.25, pow(daylight, 0.65)) * weather_light_factor
     sun_light.light_color = Color(1.0, 0.68, 0.43).lerp(Color(1.0, 0.96, 0.86), clampf(daylight * 2.0, 0.0, 1.0))
     island_environment.ambient_light_color = Color(0.055, 0.085, 0.16).lerp(Color(0.72, 0.82, 0.92), daylight)
-    island_environment.ambient_light_energy = lerpf(0.16, 0.82, daylight)
+    island_environment.ambient_light_energy = lerpf(0.16, 0.82, daylight) * lerpf(1.0, 0.68, 1.0 - weather_light_factor)
     var sky_material := island_environment.sky.sky_material as ProceduralSkyMaterial
     if sky_material != null:
         var night_top := Color(0.012, 0.025, 0.075)
@@ -97,13 +113,108 @@ func _update_day_night() -> void:
         var day_horizon := Color(0.55, 0.68, 0.82)
         var dawn_horizon := Color(0.92, 0.43, 0.22)
         var twilight := clampf(1.0 - absf(daylight - 0.18) / 0.18, 0.0, 1.0)
-        sky_material.sky_top_color = night_top.lerp(day_top, daylight).lerp(dawn_top, twilight * 0.45)
-        sky_material.sky_horizon_color = night_horizon.lerp(day_horizon, daylight).lerp(dawn_horizon, twilight)
+        sky_material.sky_top_color = night_top.lerp(day_top, daylight).lerp(dawn_top, twilight * 0.45).lerp(Color(0.035, 0.055, 0.075), 1.0 - weather_light_factor)
+        sky_material.sky_horizon_color = night_horizon.lerp(day_horizon, daylight).lerp(dawn_horizon, twilight).lerp(Color(0.12, 0.15, 0.17), 1.0 - weather_light_factor)
     if time_label != null:
         var hour_int := int(hour)
         var minute_int := int((day_time_seconds - float(hour_int * 3600)) / 60.0)
         var period := "MALAM" if hour < 5.0 or hour >= 19.0 else ("PAGI" if hour < 11.0 else ("SIANG" if hour < 16.0 else "SORE"))
         time_label.text = "%02d:%02d  |  %s" % [hour_int, minute_int, period]
+
+
+func _create_weather_system() -> void:
+    weather_rng.randomize()
+    rain_particles = CPUParticles3D.new()
+    rain_particles.name = "RainParticles"
+    rain_particles.amount = 420
+    rain_particles.lifetime = 1.25
+    rain_particles.emitting = false
+    rain_particles.local_coords = true
+    rain_particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+    rain_particles.emission_box_extents = Vector3(27.0, 1.0, 27.0)
+    rain_particles.direction = Vector3(0.0, -1.0, 0.0)
+    rain_particles.spread = 4.0
+    rain_particles.gravity = Vector3(0.0, -9.8, 0.0)
+    rain_particles.initial_velocity_min = 15.0
+    rain_particles.initial_velocity_max = 19.0
+    rain_particles.scale_amount_min = 0.75
+    rain_particles.scale_amount_max = 1.1
+    var rain_mesh := QuadMesh.new()
+    rain_mesh.size = Vector2(0.025, 0.42)
+    rain_particles.mesh = rain_mesh
+    var rain_material := StandardMaterial3D.new()
+    rain_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    rain_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    rain_material.albedo_color = Color(0.72, 0.84, 1.0, 0.58)
+    rain_material.no_depth_test = false
+    rain_particles.material_override = rain_material
+    rain_particles.position = Vector3(0.0, 9.0, 0.0)
+    add_child(rain_particles)
+
+    lightning_light = OmniLight3D.new()
+    lightning_light.name = "StormFlash"
+    lightning_light.position = Vector3(0.0, 17.0, 0.0)
+    lightning_light.light_color = Color(0.72, 0.82, 1.0)
+    lightning_light.light_energy = 0.0
+    lightning_light.omni_range = 48.0
+    lightning_light.shadow_enabled = false
+    add_child(lightning_light)
+
+    weather_label = Label.new()
+    weather_label.name = "WeatherLabel"
+    weather_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    weather_label.position = Vector2(-175.0, 20.0)
+    weather_label.size = Vector2(160.0, 28.0)
+    weather_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    weather_label.add_theme_font_size_override("font_size", 16)
+    weather_label.add_theme_color_override("font_color", Color.WHITE)
+    weather_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.9))
+    var hud_layer := get_node_or_null("WorldTimeHUD") as CanvasLayer
+    if hud_layer != null:
+        hud_layer.add_child(weather_label)
+    _choose_next_weather(true)
+
+func _choose_next_weather(initial: bool = false) -> void:
+    weather_timer = 0.0
+    weather_duration = weather_rng.randf_range(100.0, 180.0)
+    var roll := weather_rng.randf()
+    var next_weather := "CERAH"
+    if roll >= 0.48 and roll < 0.88:
+        next_weather = "HUJAN"
+    elif roll >= 0.88:
+        next_weather = "BADAI"
+    if initial:
+        weather_type = next_weather
+        weather_light_factor = 1.0 if weather_type == "CERAH" else (0.82 if weather_type == "HUJAN" else 0.62)
+    else:
+        weather_type = next_weather
+    if rain_particles != null:
+        rain_particles.emitting = weather_type != "CERAH"
+        rain_particles.amount = 260 if weather_type == "HUJAN" else 420
+        rain_particles.initial_velocity_min = 13.0 if weather_type == "HUJAN" else 17.0
+        rain_particles.initial_velocity_max = 16.0 if weather_type == "HUJAN" else 21.0
+    if weather_label != null:
+        weather_label.text = "CUACA: " + weather_type
+
+func _update_weather(delta: float) -> void:
+    var target_factor := 1.0 if weather_type == "CERAH" else (0.82 if weather_type == "HUJAN" else 0.62)
+    weather_light_factor = move_toward(weather_light_factor, target_factor, delta * 0.055)
+    if rain_particles != null and player_node != null:
+        rain_particles.global_position = player_node.global_position + Vector3(0.0, 9.0, 0.0)
+    if lightning_cooldown > 0.0:
+        lightning_cooldown -= delta
+    if lightning_timer > 0.0:
+        lightning_timer -= delta
+        if lightning_light != null:
+            lightning_light.light_energy = 3.5 if int(lightning_timer * 24.0) % 2 == 0 else 0.0
+            if lightning_timer <= 0.0:
+                lightning_light.light_energy = 0.0
+    elif weather_type == "BADAI" and lightning_cooldown <= 0.0 and weather_rng.randf() < delta * 0.12:
+        lightning_timer = 0.28
+        lightning_cooldown = weather_rng.randf_range(3.0, 7.0)
+        if lightning_light != null:
+            lightning_light.global_position = (player_node.global_position if player_node != null else Vector3.ZERO) + Vector3(0.0, 16.0, 0.0)
+    _update_day_night()
 
 func _create_ocean() -> void:
     var ocean := MeshInstance3D.new()
@@ -266,3 +377,4 @@ func _spawn_player() -> void:
     var player := player_scene.instantiate()
     player.position = Vector3(0.0, 0.1, 0.0)
     add_child(player)
+    player_node = player
