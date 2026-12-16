@@ -1,6 +1,8 @@
 extends CanvasLayer
 
 signal craft_requested
+signal fishing_rod_requested
+signal fish_spear_requested
 signal eat_requested
 signal build_selected(piece_name: String)
 signal place_build_requested
@@ -21,6 +23,8 @@ var inventory_panel: PanelContainer
 var inventory_label: Label
 var craft_button: Button
 var eat_button: Button
+var fishing_rod_button: Button
+var fish_spear_button: Button
 var health_bar: ProgressBar
 var hunger_bar: ProgressBar
 var stamina_bar: ProgressBar
@@ -227,6 +231,14 @@ func _ready() -> void:
     craft_button.pressed.connect(_on_craft_pressed)
     panel_content.add_child(craft_button)
 
+    fishing_rod_button = Button.new()
+    fishing_rod_button.pressed.connect(func(): fishing_rod_requested.emit())
+    panel_content.add_child(fishing_rod_button)
+
+    fish_spear_button = Button.new()
+    fish_spear_button.pressed.connect(func(): fish_spear_requested.emit())
+    panel_content.add_child(fish_spear_button)
+
     eat_button = Button.new()
     eat_button.text = "MAKAN 1 BUAH (+30 LAPAR)"
     eat_button.pressed.connect(_on_eat_pressed)
@@ -351,12 +363,18 @@ func toggle_build_menu() -> void:
 func _on_place_build_pressed() -> void:
     place_build_requested.emit()
 
-func set_inventory(wood: int, stone: int, food: int, has_hatchet: bool) -> void:
+func set_inventory(wood: int, stone: int, food: int, has_hatchet: bool, has_fishing_rod: bool = false, has_fish_spear: bool = false) -> void:
     var tool_text := "Alat pengumpul: sudah dibuat" if has_hatchet else "Alat pengumpul: belum dibuat"
-    status_label.text = "KAYU: %d   BATU: %d   BUAH: %d" % [wood, stone, food]
-    inventory_label.text = "Bahan tersimpan\nKayu: %d\nBatu: %d\nBuah liar: %d\n%s" % [wood, stone, food, tool_text]
+    var rod_text := "Joran: tersedia" if has_fishing_rod else "Joran: belum dibuat"
+    var spear_text := "Tombak ikan: tersedia" if has_fish_spear else "Tombak ikan: belum dibuat"
+    status_label.text = "KAYU: %d   BATU: %d   MAKANAN: %d" % [wood, stone, food]
+    inventory_label.text = "Bahan tersimpan\nKayu: %d\nBatu: %d\nMakanan: %d\n%s\n%s\n%s" % [wood, stone, food, tool_text, rod_text, spear_text]
     craft_button.disabled = has_hatchet or wood < 3 or stone < 2
     craft_button.text = "SUDAH DIBUAT" if has_hatchet else "BUAT ALAT (3K + 2B)"
+    fishing_rod_button.disabled = has_fishing_rod or wood < 4
+    fishing_rod_button.text = "JORAN TERSEDIA" if has_fishing_rod else "BUAT JORAN (4 KAYU)"
+    fish_spear_button.disabled = has_fish_spear or wood < 2 or stone < 3
+    fish_spear_button.text = "TOMBAK TERSEDIA" if has_fish_spear else "BUAT TOMBAK (2K + 3B)"
     eat_button.disabled = food <= 0
 
 func set_stamina(value: float, swimming: bool) -> void:
