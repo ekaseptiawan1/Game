@@ -45,6 +45,7 @@ var total_playtime_seconds := 0.0
 var session_start_msec := 0
 var grass_footstep_audio: AudioStreamPlayer
 var sand_footstep_audio: AudioStreamPlayer
+var swim_bubble_particles: CPUParticles3D
 var footstep_timer := 0.0
 var footstep_rng := RandomNumberGenerator.new()
 
@@ -53,6 +54,7 @@ func _ready() -> void:
     spawn_position = global_position
     session_start_msec = Time.get_ticks_msec()
     _create_footstep_audio()
+    _create_swim_bubbles()
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     mobile_controls.connect("movement_changed", _on_mobile_movement_changed)
     mobile_controls.connect("look_changed", _on_mobile_look_changed)
@@ -192,6 +194,7 @@ func _physics_process(delta: float) -> void:
         var stamina_cost := 7.0 if dive_requested else (5.0 if sprint_requested else 2.5)
         stamina = maxf(0.0, stamina - stamina_cost * delta)
         move_and_slide()
+        _update_swim_bubbles()
         _update_swimming_hud()
         return
 
@@ -220,8 +223,42 @@ func _physics_process(delta: float) -> void:
     else:
         stamina = minf(100.0, stamina + 9.0 * delta)
     move_and_slide()
+    _update_swim_bubbles()
     _update_footsteps(delta, direction, speed)
     _update_swimming_hud()
+
+func _create_swim_bubbles() -> void:
+    swim_bubble_particles = CPUParticles3D.new()
+    swim_bubble_particles.name = "SwimBubbles"
+    swim_bubble_particles.amount = 24
+    swim_bubble_particles.lifetime = 1.25
+    swim_bubble_particles.emitting = false
+    swim_bubble_particles.local_coords = true
+    swim_bubble_particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+    swim_bubble_particles.emission_box_extents = Vector3(0.28, 0.18, 0.28)
+    swim_bubble_particles.direction = Vector3(0.0, 1.0, 0.0)
+    swim_bubble_particles.spread = 24.0
+    swim_bubble_particles.gravity = Vector3(0.0, 0.28, 0.0)
+    swim_bubble_particles.initial_velocity_min = 0.35
+    swim_bubble_particles.initial_velocity_max = 0.9
+    swim_bubble_particles.scale_amount_min = 0.55
+    swim_bubble_particles.scale_amount_max = 1.15
+    var bubble_mesh := SphereMesh.new()
+    bubble_mesh.radius = 0.045
+    bubble_mesh.height = 0.09
+    swim_bubble_particles.mesh = bubble_mesh
+    var bubble_material := StandardMaterial3D.new()
+    bubble_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    bubble_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    bubble_material.albedo_color = Color(0.72, 0.92, 1.0, 0.62)
+    bubble_material.roughness = 0.12
+    swim_bubble_particles.material_override = bubble_material
+    swim_bubble_particles.position = Vector3(0.0, 0.42, 0.0)
+    add_child(swim_bubble_particles)
+
+func _update_swim_bubbles() -> void:
+    if swim_bubble_particles != null:
+        swim_bubble_particles.emitting = is_swimming
 
 func _update_swimming_hud() -> void:
     survival_hud.call("set_stamina", stamina, is_swimming)
