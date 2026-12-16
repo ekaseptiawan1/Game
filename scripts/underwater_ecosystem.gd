@@ -21,6 +21,17 @@ func _ready() -> void:
 func _process(delta: float) -> void:
     for fish in fish_data:
         var node: Node3D = fish["node"]
+        if fish.has("respawn_timer"):
+            fish["respawn_timer"] = float(fish["respawn_timer"]) - delta
+            if float(fish["respawn_timer"]) <= 0.0:
+                node.position = fish["center"] + Vector3(rng.randf_range(-3.5, 3.5), rng.randf_range(-1.2, 1.2), rng.randf_range(-3.5, 3.5))
+                node.visible = true
+                var collision: CollisionShape3D = node.get_node("CollisionShape3D")
+                collision.disabled = false
+                fish["direction"] = Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-0.08, 0.08), rng.randf_range(-1.0, 1.0)).normalized()
+                fish["turn_timer"] = rng.randf_range(0.5, 2.0)
+                fish.erase("respawn_timer")
+            continue
         var center: Vector3 = fish["center"]
         var direction: Vector3 = fish["direction"]
         var speed: float = fish["speed"]
@@ -100,6 +111,15 @@ func _create_fish_schools() -> void:
                 "turn_timer": rng.randf_range(0.2, 2.5),
                 "phase": rng.randf_range(0.0, TAU)
             })
+
+func schedule_fish_respawn(fish_node: Node3D) -> void:
+    for fish in fish_data:
+        if fish["node"] == fish_node:
+            fish_node.visible = false
+            var collision: CollisionShape3D = fish_node.get_node("CollisionShape3D")
+            collision.set_deferred("disabled", true)
+            fish["respawn_timer"] = rng.randf_range(18.0, 28.0)
+            return
 
 func _create_seaweed() -> void:
     var positions := [
