@@ -3,6 +3,7 @@ extends Control
 signal movement_changed(value: Vector2)
 signal look_changed(delta: Vector2)
 signal jump_requested
+signal dive_changed(active: bool)
 signal sprint_changed(active: bool)
 signal camera_toggle_requested
 signal interact_requested
@@ -14,6 +15,8 @@ const BUTTON_RADIUS := 34.0
 
 var move_touch_id := -1
 var look_touch_id := -1
+var dive_touch_id := -1
+var mouse_dive_active := false
 var joystick_origin := Vector2.ZERO
 var joystick_vector := Vector2.ZERO
 var sprint_active := false
@@ -32,7 +35,10 @@ func _gui_input(event: InputEvent) -> void:
                 joystick_origin = Vector2(110.0, screen_size.y - 132.0)
                 _update_joystick(event.position)
             elif event.position.x >= screen_size.x * 0.48:
-                if _is_jump_button(event.position, screen_size):
+                if _is_dive_button(event.position, screen_size):
+                    dive_touch_id = event.index
+                    dive_changed.emit(true)
+                elif _is_jump_button(event.position, screen_size):
                     jump_requested.emit()
                 elif _is_interact_button(event.position, screen_size):
                     interact_requested.emit()
@@ -48,6 +54,9 @@ func _gui_input(event: InputEvent) -> void:
                 elif look_touch_id == -1:
                     look_touch_id = event.index
         else:
+            if event.index == dive_touch_id:
+                dive_touch_id = -1
+                dive_changed.emit(false)
             if event.index == move_touch_id:
                 move_touch_id = -1
                 joystick_vector = Vector2.ZERO
@@ -65,7 +74,10 @@ func _gui_input(event: InputEvent) -> void:
         elif event.index == look_touch_id:
             look_changed.emit(event.relative)
     elif event is InputEventMouseButton and event.pressed:
-        if _is_jump_button(event.position, screen_size):
+        if _is_dive_button(event.position, screen_size):
+            mouse_dive_active = not mouse_dive_active
+            dive_changed.emit(mouse_dive_active)
+        elif _is_jump_button(event.position, screen_size):
             jump_requested.emit()
         elif _is_interact_button(event.position, screen_size):
             interact_requested.emit()
@@ -85,6 +97,9 @@ func _update_joystick(position: Vector2) -> void:
     joystick_vector = offset.limit_length(JOYSTICK_RADIUS) / JOYSTICK_RADIUS
     movement_changed.emit(Vector2(joystick_vector.x, -joystick_vector.y))
     queue_redraw()
+
+func _is_dive_button(p: Vector2, s: Vector2) -> bool:
+    return p.distance_to(Vector2(s.x - 158.0, s.y - 280.0)) <= BUTTON_RADIUS + 12.0
 
 func _is_jump_button(p: Vector2, s: Vector2) -> bool:
     return p.distance_to(Vector2(s.x - 76.0, s.y - 190.0)) <= BUTTON_RADIUS + 10.0
@@ -116,6 +131,7 @@ func _draw() -> void:
     _draw_button(Vector2(s.x - 240.0, s.y - 190.0), "AMBIL", Color(0.12, 0.48, 0.32, 0.58))
     _draw_button(Vector2(s.x - 240.0, s.y - 104.0), "BUAT", Color(0.48, 0.34, 0.12, 0.58))
     _draw_button(Vector2(s.x - 76.0, s.y - 280.0), "TAS", Color(0.35, 0.3, 0.55, 0.58))
+    _draw_button(Vector2(s.x - 158.0, s.y - 280.0), "SELAM", Color(0.08, 0.35, 0.58, 0.62))
 
 func _draw_button(center: Vector2, caption: String, color: Color) -> void:
     draw_circle(center, BUTTON_RADIUS, color)
