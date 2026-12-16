@@ -394,10 +394,13 @@ func _gather_target() -> void:
     var amount := int(gathered.get("amount", 0))
     var kind := str(gathered.get("type", ""))
     if kind == "wood":
+        character_visual.call("play_tool_action", "chop")
         wood += amount
     elif kind == "stone":
+        character_visual.call("play_tool_action", "mine")
         stone += amount
     elif kind == "food":
+        character_visual.call("play_tool_action", "gather")
         food += amount
     _update_inventory()
     survival_hud.call("set_message", "Mendapatkan %d %s." % [amount, str(gathered.get("name", kind))])
