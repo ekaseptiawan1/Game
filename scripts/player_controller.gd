@@ -197,7 +197,7 @@ func _physics_process(delta: float) -> void:
 
     if not is_on_floor():
         velocity.y -= gravity * delta
-    if (Input.is_key_pressed(KEY_SPACE) or mobile_jump_requested) and is_on_floor():
+    if swim_up_requested and is_on_floor():
         velocity.y = jump_velocity
     var input_vector := Vector2.ZERO
     input_vector.y -= float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
