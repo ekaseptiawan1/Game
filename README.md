@@ -6,6 +6,7 @@ Prototipe game survival pulau 3D untuk Android, dibuat dengan Godot 4.
 
 - Pulau 3D dasar dengan langit, pencahayaan, laut, pohon, dan batu.
 - Siklus siang dan malam otomatis selama 12 menit per satu hari game, dengan perubahan cahaya matahari, warna langit, pencahayaan lingkungan, dan jam pada HUD.
+- Cuaca dinamis berganti antara cerah, hujan, dan badai; hujan memakai partikel ringan dan badai memiliki kilatan petir visual. Intensitas cahaya ikut berubah sesuai cuaca.
 - Karakter survivor 3D prosedural dengan animasi idle, berjalan, berlari, dan melompat.
 - Kamera first-person dan third-person.
 - Satwa liar sederhana berkeliaran di pulau dan menjauh saat pemain mendekat.
@@ -44,8 +45,8 @@ Ini masih prototipe awal. Sistem kesehatan dan lapar memakai angka sederhana dan
 
 ## Roadmap
 
-1. Menambahkan cuaca dinamis seperti hujan dan badai.
-2. Menambahkan efek visual dan suara lingkungan.
+1. Menambahkan efek suara hujan, angin, dan petir.
+2. Menambahkan efek visual lingkungan yang lebih kaya.
 3. Sinkronisasi cloud untuk progres permainan.
 4. Mengembangkan multiplayer online, optimasi Android, dan ekspor APK.
 
