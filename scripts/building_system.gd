@@ -105,7 +105,11 @@ func set_chest_open(chest: Node, opened: bool) -> void:
         return
     var lid := chest.get_node_or_null("ChestLidPivot") as Node3D
     if lid != null:
-        lid.rotation.x = deg_to_rad(-78.0) if opened else 0.0
+        var target_rotation := Vector3(deg_to_rad(-78.0), 0.0, 0.0) if opened else Vector3.ZERO
+        var tween := chest.create_tween()
+        tween.set_trans(Tween.TRANS_SINE)
+        tween.set_ease(Tween.EASE_IN_OUT)
+        tween.tween_property(lid, "rotation", target_rotation, 0.32)
 
 func dismantle_piece(piece: Node) -> Dictionary:
     if piece == null or not piece.is_in_group("base_buildings"):
