@@ -438,6 +438,18 @@ func _spawn_fish_catch_effect(world_position: Vector3) -> void:
     sparkle.gravity = Vector3(0.0, -1.5, 0.0)
     get_tree().current_scene.add_child(sparkle)
     get_tree().create_timer(0.9).timeout.connect(sparkle.queue_free)
+    var catch_label := Label3D.new()
+    catch_label.text = "+1 IKAN"
+    catch_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    catch_label.font_size = 42
+    catch_label.modulate = Color(1.0, 0.92, 0.58, 1.0)
+    catch_label.position = world_position + Vector3(0.0, 0.8, 0.0)
+    get_tree().current_scene.add_child(catch_label)
+    var catch_tween := get_tree().create_tween()
+    catch_tween.set_parallel(true)
+    catch_tween.tween_property(catch_label, "position:y", catch_label.position.y + 1.1, 0.8)
+    catch_tween.tween_property(catch_label, "modulate:a", 0.0, 0.8)
+    catch_tween.chain().tween_callback(catch_label.queue_free)
 
 func _craft_fishing_rod() -> void:
     if has_fishing_rod:
