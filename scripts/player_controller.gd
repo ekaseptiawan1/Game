@@ -350,7 +350,7 @@ func _update_footsteps(delta: float, direction: Vector3, speed: float) -> void:
 func _gather_target() -> void:
     var center := camera.get_viewport().get_visible_rect().size * 0.5
     var origin := camera.project_ray_origin(center)
-    var endpoint := origin + camera.project_ray_normal(center) * 5.0
+    var endpoint := origin + camera.project_ray_normal(center) * 9.0
     var query := PhysicsRayQueryParameters3D.create(origin, endpoint)
     query.collide_with_areas = true
     query.exclude = [get_rid()]
