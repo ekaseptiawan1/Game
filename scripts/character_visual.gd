@@ -82,12 +82,20 @@ func _apply_tool_action(delta: float, swimming: bool) -> void:
     var progress := 1.0 - tool_action_time / (0.9 if tool_action == "fish_cast" else 0.55)
     if tool_action == "fish_cast":
         var cast_swing := sin(progress * PI)
-        right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.95 + cast_swing * 1.25, delta * 16.0)
+        var anticipation := sin(progress * PI * 0.5)
+        right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.82 + cast_swing * 1.32, delta * 16.0)
         right_arm.rotation.z = lerpf(right_arm.rotation.z, -0.18, delta * 12.0)
+        left_arm.rotation.x = lerpf(left_arm.rotation.x, -0.62 + cast_swing * 0.34, delta * 13.0)
+        left_arm.rotation.z = lerpf(left_arm.rotation.z, 0.42, delta * 12.0)
+        torso.rotation.x = lerpf(torso.rotation.x, -0.16 * anticipation + 0.10 * cast_swing, delta * 10.0)
+        head.rotation.x = lerpf(head.rotation.x, 0.08 * anticipation - 0.05 * cast_swing, delta * 10.0)
     elif tool_action == "fish_spear":
         var thrust := sin(progress * PI)
         right_arm.rotation.x = lerpf(right_arm.rotation.x, (-0.82 if swimming else -0.65) - thrust * 0.42, delta * 18.0)
+        left_arm.rotation.x = lerpf(left_arm.rotation.x, -0.98 - thrust * 0.24, delta * 16.0)
+        left_arm.rotation.z = lerpf(left_arm.rotation.z, 0.34, delta * 12.0)
         right_arm.rotation.z = lerpf(right_arm.rotation.z, -0.08, delta * 12.0)
+        torso.rotation.x = lerpf(torso.rotation.x, -0.12 - thrust * 0.08, delta * 12.0)
     if tool_action_time <= 0.0:
         tool_action = ""
 
