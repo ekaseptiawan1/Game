@@ -285,7 +285,7 @@ func _update_swim_bubbles() -> void:
 
 func _update_swimming_hud() -> void:
     survival_hud.call("set_stamina", stamina, is_swimming)
-    survival_hud.call("set_oxygen", oxygen, is_fully_submerged)
+    survival_hud.call("set_oxygen", oxygen, is_fully_submerged, maxf(0.0, WATER_LEVEL - global_position.y))
 
 func _create_footstep_audio() -> void:
     footstep_rng.randomize()
