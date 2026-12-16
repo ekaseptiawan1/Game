@@ -37,6 +37,8 @@ var wood := 0
 var stone := 0
 var food := 0
 var has_hatchet := false
+var has_fishing_rod := false
+var has_fish_spear := false
 var health := 100.0
 var hunger := 100.0
 var respawn_countdown := -1.0
@@ -73,6 +75,8 @@ func _ready() -> void:
     mobile_controls.connect("craft_requested", _craft_hatchet)
     mobile_controls.connect("inventory_requested", _toggle_inventory)
     survival_hud.connect("craft_requested", _craft_hatchet)
+    survival_hud.connect("fishing_rod_requested", _craft_fishing_rod)
+    survival_hud.connect("fish_spear_requested", _craft_fish_spear)
     survival_hud.connect("eat_requested", _eat_food)
     survival_hud.connect("build_selected", _select_building)
     survival_hud.connect("place_build_requested", _place_building)
@@ -131,6 +135,10 @@ func _unhandled_input(event: InputEvent) -> void:
             _gather_target()
         elif event.keycode == KEY_C:
             _craft_hatchet()
+        elif event.keycode == KEY_R:
+            _craft_fishing_rod()
+        elif event.keycode == KEY_P:
+            _craft_fish_spear()
         elif event.keycode == KEY_I or event.keycode == KEY_TAB:
             _toggle_inventory()
         elif event.keycode == KEY_F:
@@ -344,6 +352,7 @@ func _gather_target() -> void:
     var origin := camera.project_ray_origin(center)
     var endpoint := origin + camera.project_ray_normal(center) * 5.0
     var query := PhysicsRayQueryParameters3D.create(origin, endpoint)
+    query.collide_with_areas = true
     query.exclude = [get_rid()]
     var hit := get_world_3d().direct_space_state.intersect_ray(query)
     if hit.is_empty():
@@ -367,6 +376,9 @@ func _gather_target() -> void:
         survival_hud.call("close_chest")
         survival_hud.call("set_message", "Bangunan dibongkar. Bahan dan isi peti dikembalikan.")
         return
+    if target.is_in_group("catchable_fish"):
+        _catch_fish(target)
+        return
     if target.is_in_group("storage_chests"):
         active_chest = target
         _refresh_chest_panel()
@@ -389,6 +401,68 @@ func _gather_target() -> void:
         food += amount
     _update_inventory()
     survival_hud.call("set_message", "Mendapatkan %d %s." % [amount, str(gathered.get("name", kind))])
+
+func _catch_fish(target: Node) -> void:
+    if is_swimming:
+        if not has_fish_spear:
+            survival_hud.call("set_message", "Buat tombak ikan terlebih dahulu untuk menangkap ikan di bawah air.")
+            return
+        survival_hud.call("set_message", "Ikan berhasil ditangkap! +1 makanan.")
+    else:
+        if not has_fishing_rod:
+            survival_hud.call("set_message", "Buat joran terlebih dahulu untuk memancing dari tepi pantai.")
+            return
+        survival_hud.call("set_message", "Umpan disambar! Kamu mendapatkan 1 ikan.")
+    food += 1
+    _spawn_fish_catch_effect(target.global_position)
+    target.queue_free()
+    _update_inventory()
+
+func _spawn_fish_catch_effect(world_position: Vector3) -> void:
+    var sparkle := CPUParticles3D.new()
+    sparkle.name = "FishCatchSparkle"
+    sparkle.amount = 18
+    sparkle.lifetime = 0.65
+    sparkle.one_shot = true
+    sparkle.explosiveness = 1.0
+    sparkle.emitting = true
+    sparkle.position = world_position
+    var particle_mesh := SphereMesh.new()
+    particle_mesh.radius = 0.045
+    particle_mesh.height = 0.09
+    sparkle.mesh = particle_mesh
+    sparkle.direction = Vector3(0.0, 1.0, 0.0)
+    sparkle.spread = 65.0
+    sparkle.initial_velocity_min = 1.0
+    sparkle.initial_velocity_max = 2.2
+    sparkle.gravity = Vector3(0.0, -1.5, 0.0)
+    get_tree().current_scene.add_child(sparkle)
+    get_tree().create_timer(0.9).timeout.connect(sparkle.queue_free)
+
+func _craft_fishing_rod() -> void:
+    if has_fishing_rod:
+        survival_hud.call("set_message", "Joran sudah tersedia.")
+        return
+    if wood < 4:
+        survival_hud.call("set_message", "Butuh 4 kayu untuk membuat joran.")
+        return
+    wood -= 4
+    has_fishing_rod = true
+    _update_inventory()
+    survival_hud.call("set_message", "Joran dibuat. Arahkan kamera ke ikan dari tepi pantai, lalu tekan AMBIL/E.")
+
+func _craft_fish_spear() -> void:
+    if has_fish_spear:
+        survival_hud.call("set_message", "Tombak ikan sudah tersedia.")
+        return
+    if wood < 2 or stone < 3:
+        survival_hud.call("set_message", "Butuh 2 kayu dan 3 batu untuk membuat tombak ikan.")
+        return
+    wood -= 2
+    stone -= 3
+    has_fish_spear = true
+    _update_inventory()
+    survival_hud.call("set_message", "Tombak ikan dibuat. Gunakan saat menyelam dan arahkan ke ikan.")
 
 func _eat_food() -> void:
     if food <= 0:
@@ -469,7 +543,7 @@ func _place_building() -> void:
     building_system.call("place_selected")
 
 func _update_inventory() -> void:
-    survival_hud.call("set_inventory", wood, stone, food, has_hatchet)
+    survival_hud.call("set_inventory", wood, stone, food, has_hatchet, has_fishing_rod, has_fish_spear)
 
 func _update_survival_hud() -> void:
     survival_hud.call("set_survival", health, hunger)
@@ -551,6 +625,8 @@ func _save_game() -> void:
             "health": health, "hunger": hunger,
             "wood": wood, "stone": stone, "food": food,
             "has_hatchet": has_hatchet,
+            "has_fishing_rod": has_fishing_rod,
+            "has_fish_spear": has_fish_spear,
             "oxygen": oxygen
         },
         "buildings": buildings
@@ -595,6 +671,8 @@ func _load_game() -> void:
     stone = maxi(0, int(player_data.get("stone", 0)))
     food = maxi(0, int(player_data.get("food", 0)))
     has_hatchet = bool(player_data.get("has_hatchet", false))
+    has_fishing_rod = bool(player_data.get("has_fishing_rod", false))
+    has_fish_spear = bool(player_data.get("has_fish_spear", false))
     oxygen = clampf(float(player_data.get("oxygen", 100.0)), 0.0, 100.0)
     stamina = 100.0
     is_swimming = false
@@ -673,6 +751,8 @@ func _start_new_world() -> void:
     stone = 0
     food = 0
     has_hatchet = false
+    has_fishing_rod = false
+    has_fish_spear = false
     active_chest = null
     dismantle_mode = false
     respawn_countdown = -1.0
