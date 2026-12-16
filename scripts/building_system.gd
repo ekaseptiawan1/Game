@@ -100,6 +100,13 @@ func _make_mesh(piece_name: String) -> Mesh:
             box.size = Vector3(1.0, 0.25, 1.0)
     return box
 
+func set_chest_open(chest: Node, opened: bool) -> void:
+    if chest == null or not is_instance_valid(chest):
+        return
+    var lid := chest.get_node_or_null("ChestLidPivot") as Node3D
+    if lid != null:
+        lid.rotation.x = deg_to_rad(-78.0) if opened else 0.0
+
 func dismantle_piece(piece: Node) -> Dictionary:
     if piece == null or not piece.is_in_group("base_buildings"):
         return {}
@@ -175,7 +182,23 @@ func _create_piece(piece_name: String) -> Node3D:
             offset = Vector3(0, 0.4, 0)
         _add_box(body, size, offset, material)
         if piece_name == "Peti":
-            _add_box(body, Vector3(0.96, 0.12, 0.76), Vector3(0, 0.82, 0), stone_material)
+            var lid_pivot := Node3D.new()
+            lid_pivot.name = "ChestLidPivot"
+            lid_pivot.position = Vector3(0, 0.82, -0.34)
+            body.add_child(lid_pivot)
+            var lid_mesh := MeshInstance3D.new()
+            var lid_box := BoxMesh.new()
+            lid_box.size = Vector3(0.96, 0.12, 0.76)
+            lid_mesh.mesh = lid_box
+            lid_mesh.position = Vector3(0, 0.06, 0.34)
+            lid_mesh.material_override = stone_material
+            lid_pivot.add_child(lid_mesh)
+            var lid_collision := CollisionShape3D.new()
+            var lid_shape := BoxShape3D.new()
+            lid_shape.size = lid_box.size
+            lid_collision.shape = lid_shape
+            lid_collision.position = lid_mesh.position
+            lid_pivot.add_child(lid_collision)
     return body
 
 func _add_box(parent: Node3D, size: Vector3, offset: Vector3, material: Material) -> MeshInstance3D:
