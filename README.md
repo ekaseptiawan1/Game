@@ -19,6 +19,7 @@ Prototipe game survival pulau 3D untuk Android, dibuat dengan Godot 4.
 - Animasi renang prosedural dengan gerakan tangan dan kaki, efek gelembung saat berada di air, serta permukaan laut bergerak dengan kilau dan pantulan warna sederhana.
 - Suara lingkungan dibuat secara prosedural: ambience hujan dan angin menyesuaikan cuaca, suara ombak lebih jelas saat pemain mendekati tepi pulau, suara gemuruh petir menyusul kilatan badai, serta variasi langkah kaki untuk rumput dan zona pantai.
 - Karakter survivor 3D prosedural dengan animasi idle, berjalan, berlari, dan melompat.
+- Animasi interaksi sumber daya: karakter berjongkok/berlutut saat mengambil makanan, mengayunkan kapak saat menebang pohon, dan melakukan gerakan pukulan alat saat menambang batu. Model kapak 3D sederhana terlihat di tangan ketika alat pengumpul dimiliki.
 - Kamera first-person dan third-person.
 - Satwa liar sederhana berkeliaran di pulau dan menjauh saat pemain mendekat.
 - Semak buah liar yang dapat dipanen untuk menambah persediaan makanan.
