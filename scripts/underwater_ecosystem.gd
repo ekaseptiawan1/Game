@@ -54,8 +54,14 @@ func _create_fish_schools() -> void:
     for school_index in range(SCHOOL_CENTERS.size()):
         var center: Vector3 = SCHOOL_CENTERS[school_index]
         for fish_index in range(4 + (school_index % 2)):
-            var fish := Node3D.new()
+            var fish := Area3D.new()
             fish.name = "ReefFish"
+            fish.add_to_group("catchable_fish")
+            var fish_collision := CollisionShape3D.new()
+            var fish_shape := SphereShape3D.new()
+            fish_shape.radius = 0.48
+            fish_collision.shape = fish_shape
+            fish.add_child(fish_collision)
             fish.position = center + Vector3(rng.randf_range(-3.5, 3.5), rng.randf_range(-1.4, 1.4), rng.randf_range(-3.5, 3.5))
             add_child(fish)
             var body := MeshInstance3D.new()
