@@ -664,6 +664,10 @@ func _start_new_world() -> void:
     velocity = Vector3.ZERO
     health = 100.0
     hunger = 100.0
+    stamina = 100.0
+    oxygen = 100.0
+    is_swimming = false
+    is_fully_submerged = false
     wood = 0
     stone = 0
     food = 0
