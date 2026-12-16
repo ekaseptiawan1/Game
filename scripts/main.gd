@@ -359,10 +359,37 @@ func _create_ocean() -> void:
     plane.size = Vector2(240.0, 240.0)
     ocean.mesh = plane
     ocean.position.y = -1.7
-    var water := StandardMaterial3D.new()
-    water.albedo_color = Color(0.035, 0.28, 0.42)
-    water.metallic = 0.18
-    water.roughness = 0.24
+    var water_shader := Shader.new()
+    water_shader.code = """
+shader_type spatial;
+render_mode blend_mix, depth_draw_opaque, cull_back;
+
+void vertex() {
+    float wave_a = sin(VERTEX.x * 0.22 + TIME * 1.15) * 0.045;
+    float wave_b = cos(VERTEX.z * 0.17 - TIME * 0.82) * 0.035;
+    float wave_c = sin((VERTEX.x + VERTEX.z) * 0.11 + TIME * 0.55) * 0.025;
+    VERTEX.y += wave_a + wave_b + wave_c;
+}
+
+void fragment() {
+    vec2 flow_uv = UV * 8.0;
+    float ripple_a = sin(flow_uv.x * 2.1 + TIME * 0.75) * 0.5 + 0.5;
+    float ripple_b = cos(flow_uv.y * 1.7 - TIME * 0.62) * 0.5 + 0.5;
+    float shimmer = smoothstep(0.68, 0.98, ripple_a * ripple_b);
+    float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.0);
+    vec3 deep_color = vec3(0.012, 0.12, 0.22);
+    vec3 shallow_color = vec3(0.035, 0.34, 0.43);
+    vec3 water_color = mix(deep_color, shallow_color, 0.42 + shimmer * 0.22);
+    water_color = mix(water_color, vec3(0.34, 0.68, 0.72), fresnel * 0.38);
+    ALBEDO = water_color;
+    METALLIC = 0.22;
+    ROUGHNESS = 0.16;
+    SPECULAR = 0.82;
+    ALPHA = 0.94;
+}
+"""
+    var water := ShaderMaterial.new()
+    water.shader = water_shader
     ocean.material_override = water
     add_child(ocean)
 
