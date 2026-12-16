@@ -7,6 +7,7 @@ Prototipe game survival pulau 3D untuk Android, dibuat dengan Godot 4.
 - Pulau 3D dasar dengan langit, pencahayaan, laut, pohon, dan batu.
 - Siklus siang dan malam otomatis selama 12 menit per satu hari game, dengan perubahan cahaya matahari, warna langit, pencahayaan lingkungan, dan jam pada HUD.
 - Cuaca dinamis berganti antara cerah, hujan, dan badai; hujan memakai partikel ringan dan badai memiliki kilatan petir visual. Intensitas cahaya ikut berubah sesuai cuaca.
+- Suara lingkungan dibuat secara prosedural: ambience hujan dan angin menyesuaikan cuaca, ditambah suara langkah kaki saat karakter berjalan atau berlari.
 - Karakter survivor 3D prosedural dengan animasi idle, berjalan, berlari, dan melompat.
 - Kamera first-person dan third-person.
 - Satwa liar sederhana berkeliaran di pulau dan menjauh saat pemain mendekat.
@@ -41,11 +42,11 @@ Prototipe game survival pulau 3D untuk Android, dibuat dengan Godot 4.
 
 ## Status dan batasan
 
-Ini masih prototipe awal. Sistem kesehatan dan lapar memakai angka sederhana dan belum memiliki animasi, suara, atau efek layar. Sistem sumber daya dan crafting masih sederhana. Multiplayer belum tersedia. Penyimpanan progres lokal tersedia, tetapi belum disinkronkan ke cloud dan dapat hilang jika data aplikasi dihapus atau aplikasi di-uninstall. Semua kontrol dan script perlu diuji di Godot 4 dan perangkat Android.
+Ini masih prototipe awal. Sistem kesehatan dan lapar memakai angka sederhana; efek audio masih berupa suara prosedural sederhana dan belum memakai rekaman lingkungan berkualitas tinggi atau efek layar. Sistem sumber daya dan crafting masih sederhana. Multiplayer belum tersedia. Penyimpanan progres lokal tersedia, tetapi belum disinkronkan ke cloud dan dapat hilang jika data aplikasi dihapus atau aplikasi di-uninstall. Semua kontrol dan script perlu diuji di Godot 4 dan perangkat Android.
 
 ## Roadmap
 
-1. Menambahkan efek suara hujan, angin, dan petir.
+1. Menambahkan suara petir dan variasi suara langkah di berbagai permukaan.
 2. Menambahkan efek visual lingkungan yang lebih kaya.
 3. Sinkronisasi cloud untuk progres permainan.
 4. Mengembangkan multiplayer online, optimasi Android, dan ekspor APK.
