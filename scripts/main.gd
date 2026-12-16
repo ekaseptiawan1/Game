@@ -41,6 +41,7 @@ func _ready() -> void:
     _create_trees()
     _create_rocks()
     _create_berry_bushes()
+    _create_underwater_exploration()
     _create_wildlife()
     _spawn_player()
     _create_time_hud()
@@ -526,6 +527,80 @@ func _create_berry_bushes() -> void:
         bush_collision.shape = bush_shape
         bush_collision.position.y = 0.55
         bush.add_child(bush_collision)
+
+
+func _create_underwater_exploration() -> void:
+    var coral_positions := [
+        Vector3(38.0, -7.5, 4.0), Vector3(-39.0, -8.5, -7.0),
+        Vector3(4.0, -9.0, 40.0), Vector3(42.0, -6.5, -24.0),
+        Vector3(-43.0, -10.0, 21.0), Vector3(20.0, -8.0, 43.0)
+    ]
+    for index in range(coral_positions.size()):
+        var coral := Node3D.new()
+        coral.name = "UnderwaterCoral"
+        coral.position = coral_positions[index]
+        add_child(coral)
+        var coral_material := StandardMaterial3D.new()
+        coral_material.albedo_color = [Color(0.88, 0.34, 0.24), Color(0.92, 0.58, 0.22), Color(0.34, 0.62, 0.58)][index % 3]
+        coral_material.roughness = 0.82
+        for branch in range(3):
+            var stem := MeshInstance3D.new()
+            var stem_mesh := CylinderMesh.new()
+            stem_mesh.top_radius = 0.08
+            stem_mesh.bottom_radius = 0.19
+            stem_mesh.height = 1.25 + float(branch) * 0.18
+            stem.mesh = stem_mesh
+            stem.material_override = coral_material
+            stem.position = Vector3((branch - 1) * 0.28, 0.55, 0.0)
+            stem.rotation.z = deg_to_rad(float(branch - 1) * 18.0)
+            coral.add_child(stem)
+
+    var pearl_positions := [
+        Vector3(35.0, -5.8, -13.0), Vector3(-36.0, -6.2, 13.0),
+        Vector3(13.0, -7.0, 37.0), Vector3(-14.0, -8.0, -39.0)
+    ]
+    for point in pearl_positions:
+        var pearl_node := StaticBody3D.new()
+        pearl_node.name = "PearlShell"
+        pearl_node.set_script(resource_script)
+        pearl_node.set("resource_type", "stone")
+        pearl_node.set("resource_amount", 2)
+        pearl_node.set("display_name", "mutiara")
+        pearl_node.position = point
+        add_child(pearl_node)
+
+        var shell_mesh := MeshInstance3D.new()
+        var shell := SphereMesh.new()
+        shell.radius = 0.34
+        shell.height = 0.22
+        shell_mesh.mesh = shell
+        shell_mesh.scale = Vector3(1.35, 0.55, 1.0)
+        var shell_material := StandardMaterial3D.new()
+        shell_material.albedo_color = Color(0.82, 0.78, 0.68)
+        shell_material.metallic = 0.18
+        shell_material.roughness = 0.28
+        shell_mesh.material_override = shell_material
+        pearl_node.add_child(shell_mesh)
+
+        var pearl := MeshInstance3D.new()
+        var pearl_mesh := SphereMesh.new()
+        pearl_mesh.radius = 0.11
+        pearl_mesh.height = 0.22
+        pearl.mesh = pearl_mesh
+        pearl.position = Vector3(0.0, 0.16, 0.0)
+        var pearl_material := StandardMaterial3D.new()
+        pearl_material.albedo_color = Color(0.94, 0.91, 0.82)
+        pearl_material.metallic = 0.3
+        pearl_material.roughness = 0.16
+        pearl.material_override = pearl_material
+        pearl_node.add_child(pearl)
+
+        var shell_collision := CollisionShape3D.new()
+        var shell_shape := SphereShape3D.new()
+        shell_shape.radius = 0.48
+        shell_collision.shape = shell_shape
+        shell_collision.position.y = 0.08
+        pearl_node.add_child(shell_collision)
 
 func _create_wildlife() -> void:
     var positions := [Vector3(-8, 0, -5), Vector3(11, 0, 11), Vector3(-16, 0, 7), Vector3(4, 0, -14)]
