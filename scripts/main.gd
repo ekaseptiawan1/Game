@@ -28,6 +28,8 @@ var weather_type := "CERAH"
 var weather_light_factor := 1.0
 var lightning_timer := 0.0
 var lightning_cooldown := 0.0
+var rain_audio: AudioStreamPlayer
+var wind_audio: AudioStreamPlayer
 
 func _ready() -> void:
     _create_environment()
@@ -75,6 +77,7 @@ func _process(delta: float) -> void:
     if weather_timer >= weather_duration:
         _choose_next_weather()
     _update_weather(delta)
+    _update_ambient_audio(delta)
 
 func _create_time_hud() -> void:
     var layer := CanvasLayer.new()
@@ -172,7 +175,59 @@ func _create_weather_system() -> void:
     var hud_layer := get_node_or_null("WorldTimeHUD") as CanvasLayer
     if hud_layer != null:
         hud_layer.add_child(weather_label)
+    _create_ambient_audio()
     _choose_next_weather(true)
+
+func _create_ambient_audio() -> void:
+    rain_audio = AudioStreamPlayer.new()
+    rain_audio.name = "RainAmbience"
+    rain_audio.stream = _make_looping_noise(22050, 3.0, 0.11, 0.72)
+    rain_audio.volume_db = -80.0
+    add_child(rain_audio)
+    rain_audio.play()
+
+    wind_audio = AudioStreamPlayer.new()
+    wind_audio.name = "IslandWind"
+    wind_audio.stream = _make_looping_noise(22050, 4.0, 0.075, 0.035)
+    wind_audio.volume_db = -24.0
+    add_child(wind_audio)
+    wind_audio.play()
+
+func _make_looping_noise(sample_rate: int, duration: float, amplitude: float, smoothing: float) -> AudioStreamWAV:
+    var frame_count := int(sample_rate * duration)
+    var bytes := PackedByteArray()
+    bytes.resize(frame_count * 2)
+    var rng := RandomNumberGenerator.new()
+    rng.randomize()
+    var filtered := 0.0
+    for index in range(frame_count):
+        var noise := rng.randf_range(-1.0, 1.0)
+        filtered = lerpf(filtered, noise, smoothing)
+        var sample := clampf(filtered * amplitude * 2.0, -1.0, 1.0)
+        bytes.encode_s16(index * 2, int(sample * 32767.0))
+    var stream := AudioStreamWAV.new()
+    stream.format = AudioStreamWAV.FORMAT_16_BITS
+    stream.mix_rate = sample_rate
+    stream.stereo = false
+    stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+    stream.loop_begin = 0
+    stream.loop_end = frame_count
+    stream.data = bytes
+    return stream
+
+func _update_ambient_audio(delta: float) -> void:
+    var rain_target := -80.0
+    var wind_target := -25.0
+    if weather_type == "HUJAN":
+        rain_target = -18.0
+        wind_target = -23.0
+    elif weather_type == "BADAI":
+        rain_target = -12.0
+        wind_target = -16.0
+    if rain_audio != null:
+        rain_audio.volume_db = lerpf(rain_audio.volume_db, rain_target, clampf(delta * 0.8, 0.0, 1.0))
+    if wind_audio != null:
+        wind_audio.volume_db = lerpf(wind_audio.volume_db, wind_target, clampf(delta * 0.45, 0.0, 1.0))
 
 func _choose_next_weather(initial: bool = false) -> void:
     weather_timer = 0.0
