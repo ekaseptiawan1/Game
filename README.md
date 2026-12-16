@@ -7,7 +7,11 @@ Prototipe game survival pulau 3D untuk Android, dibuat dengan Godot 4.
 - Pulau 3D dasar dengan langit, pencahayaan, laut, pohon, dan batu.
 - Siklus siang dan malam otomatis selama 12 menit per satu hari game, dengan perubahan cahaya matahari, warna langit, pencahayaan lingkungan, dan jam pada HUD.
 - Cuaca dinamis berganti antara cerah, hujan, dan badai; hujan memakai partikel ringan dan badai memiliki kilatan petir visual. Intensitas cahaya ikut berubah sesuai cuaca.
-- Sistem berenang dasar saat pemain melewati tepi pulau dan masuk ke laut; karakter mengapung, dapat berenang ke atas, menyelam, dan bergerak lebih lambat di air.\n- Stamina 0–100: berkurang saat berlari, berenang, atau menyelam, lalu pulih saat berjalan/beristirahat; stamina rendah membatasi kecepatan berenang.\n- HUD menampilkan bar stamina. Kontrol PC: Space untuk berenang ke atas dan tahan Ctrl untuk menyelam. Android: tombol LOMPAT untuk naik dan tahan SELAM untuk menyelam.\n- Suara lingkungan dibuat secara prosedural: ambience hujan dan angin menyesuaikan cuaca, suara ombak lebih jelas saat pemain mendekati tepi pulau, suara gemuruh petir menyusul kilatan badai, serta variasi langkah kaki untuk rumput dan zona pantai.
+- Sistem berenang dasar saat pemain melewati tepi pulau dan masuk ke laut; karakter mengapung, dapat berenang ke atas, menyelam, dan bergerak lebih lambat di air.
+- Stamina 0–100: berkurang saat berlari, berenang, atau menyelam, lalu pulih saat berjalan/beristirahat; stamina rendah membatasi kecepatan berenang.
+- HUD menampilkan bar stamina. Kontrol PC: Space untuk berenang ke atas dan tahan Ctrl untuk menyelam. Android: tombol LOMPAT untuk naik dan tahan SELAM untuk menyelam.
+- Animasi renang prosedural dengan gerakan tangan dan kaki, efek gelembung saat berada di air, serta permukaan laut bergerak dengan kilau dan pantulan warna sederhana.
+- Suara lingkungan dibuat secara prosedural: ambience hujan dan angin menyesuaikan cuaca, suara ombak lebih jelas saat pemain mendekati tepi pulau, suara gemuruh petir menyusul kilatan badai, serta variasi langkah kaki untuk rumput dan zona pantai.
 - Karakter survivor 3D prosedural dengan animasi idle, berjalan, berlari, dan melompat.
 - Kamera first-person dan third-person.
 - Satwa liar sederhana berkeliaran di pulau dan menjauh saat pemain mendekat.
