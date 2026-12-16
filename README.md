@@ -13,6 +13,8 @@ Prototipe game survival pulau 3D untuk Android, dibuat dengan Godot 4.
 - Sistem oksigen saat menyelam: oksigen berkurang saat karakter berada di bawah permukaan, pulih ketika kembali ke permukaan, dan kesehatan berkurang perlahan jika oksigen habis. Karakter otomatis terdorong naik ketika oksigen habis.
 - Batas kedalaman menyelam sekitar 12 meter di bawah permukaan laut, dengan indikator oksigen dan kedalaman pada HUD.
 - Eksplorasi bawah laut dengan formasi karang dekoratif, cangkang mutiara yang dapat dikumpulkan untuk mendapatkan sumber daya, kawanan ikan kecil yang berenang berkelompok, dan rumput laut yang bergoyang mengikuti arus.
+- Sistem memancing non-grafis: buat joran dengan 4 kayu untuk menangkap ikan dari tepi pantai, atau tombak ikan dengan 2 kayu + 3 batu untuk menangkap ikan saat menyelam. Arahkan kamera ke ikan lalu tekan E/AMBIL.
+- Ikan yang berhasil ditangkap menambah 1 makanan ke inventaris; efek partikel berkilau memberi umpan balik visual. Makanan ikan dapat digunakan seperti buah untuk memulihkan rasa lapar.
 - Animasi renang prosedural dengan gerakan tangan dan kaki, efek gelembung saat berada di air, serta permukaan laut bergerak dengan kilau dan pantulan warna sederhana.
 - Suara lingkungan dibuat secara prosedural: ambience hujan dan angin menyesuaikan cuaca, suara ombak lebih jelas saat pemain mendekati tepi pulau, suara gemuruh petir menyusul kilatan badai, serta variasi langkah kaki untuk rumput dan zona pantai.
 - Karakter survivor 3D prosedural dengan animasi idle, berjalan, berlari, dan melompat.
@@ -24,10 +26,10 @@ Prototipe game survival pulau 3D untuk Android, dibuat dengan Godot 4.
 - Rasa lapar berkurang perlahan; saat lapar di bawah 20%, kecepatan gerak menurun.
 - Jika lapar mencapai 0%, kesehatan berkurang. Kesehatan pulih perlahan saat lapar minimal 60%.
 - Saat kesehatan habis, pemain kembali ke titik awal setelah jeda singkat dengan kesehatan 60% dan lapar 40%.
-- Kontrol desktop: WASD/tombol panah, Shift untuk lari, Space untuk lompat, V untuk kamera, E untuk interaksi, C untuk membuat alat, I/Tab untuk tas, F untuk makan, B untuk menu bangun, G untuk memasang, X untuk mode bongkar.
+- Kontrol desktop: WASD/tombol panah, Shift untuk lari, Space untuk lompat, V untuk kamera, E untuk interaksi, C untuk membuat alat, I/Tab untuk tas, R untuk membuat joran, P untuk membuat tombak ikan, F untuk makan, B untuk menu bangun, G untuk memasang, X untuk mode bongkar.
 - Kontrol Android: joystick kiri, geser sisi kanan untuk melihat, tombol lompat, lari, kamera, ambil, buat, dan tas. Tombol makan tersedia di panel tas.
 - Inventory menampilkan kayu, batu, dan buah liar.
-- Panel crafting untuk alat pengumpul: 3 kayu + 2 batu.
+- Panel crafting untuk alat pengumpul: 3 kayu + 2 batu; joran: 4 kayu; tombak ikan: 2 kayu + 3 batu.
 - Sistem pembangunan markas dengan grid 2 meter dan preview lokasi: lantai (4 kayu), dinding (3 kayu), pintu (4 kayu), peti (5 kayu + 2 batu), dan api unggun (3 kayu + 2 batu).
 - Pilih bangunan dari tombol **BANGUN**, lalu tekan **PASANG**; di PC gunakan **B** untuk membuka panel dan **G** untuk memasang.
 - Peti bisa dibuka dengan mengarahkan kamera ke peti lalu menekan E/AMBIL; tombol SIMPAN SEMUA dan AMBIL SEMUA memindahkan kayu, batu, dan buah antara inventaris dan peti.
