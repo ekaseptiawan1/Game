@@ -10,6 +10,9 @@ Prototipe game survival pulau 3D untuk Android, dibuat dengan Godot 4.
 - Sistem berenang dasar saat pemain melewati tepi pulau dan masuk ke laut; karakter mengapung, dapat berenang ke atas, menyelam, dan bergerak lebih lambat di air.
 - Stamina 0–100: berkurang saat berlari, berenang, atau menyelam, lalu pulih saat berjalan/beristirahat; stamina rendah membatasi kecepatan berenang.
 - HUD menampilkan bar stamina. Kontrol PC: Space untuk berenang ke atas dan tahan Ctrl untuk menyelam. Android: tombol LOMPAT untuk naik dan tahan SELAM untuk menyelam.
+- Sistem oksigen saat menyelam: oksigen berkurang saat karakter berada di bawah permukaan, pulih ketika kembali ke permukaan, dan kesehatan berkurang perlahan jika oksigen habis. Karakter otomatis terdorong naik ketika oksigen habis.
+- Batas kedalaman menyelam sekitar 12 meter di bawah permukaan laut, dengan indikator oksigen dan kedalaman pada HUD.
+- Eksplorasi bawah laut dengan formasi karang dekoratif dan cangkang mutiara yang dapat dikumpulkan untuk mendapatkan sumber daya.
 - Animasi renang prosedural dengan gerakan tangan dan kaki, efek gelembung saat berada di air, serta permukaan laut bergerak dengan kilau dan pantulan warna sederhana.
 - Suara lingkungan dibuat secara prosedural: ambience hujan dan angin menyesuaikan cuaca, suara ombak lebih jelas saat pemain mendekati tepi pulau, suara gemuruh petir menyusul kilatan badai, serta variasi langkah kaki untuk rumput dan zona pantai.
 - Karakter survivor 3D prosedural dengan animasi idle, berjalan, berlari, dan melompat.
@@ -50,8 +53,8 @@ Ini masih prototipe awal. Sistem kesehatan dan lapar memakai angka sederhana; ef
 
 ## Roadmap
 
-1. Menambahkan sistem menyelam yang lebih dalam dengan batas kedalaman dan indikator oksigen.
-2. Menambahkan interaksi air seperti berenang di sekitar terumbu dan objek bawah laut.
+1. Menambahkan ikan, biota laut bergerak, dan interaksi bawah laut yang lebih beragam.
+2. Menambahkan perlengkapan selam dan peningkatan kapasitas oksigen.
 3. Sinkronisasi cloud untuk progres permainan.
 4. Mengembangkan multiplayer online, optimasi Android, dan ekspor APK.
 
