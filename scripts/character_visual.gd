@@ -8,6 +8,10 @@ var left_arm: Node3D
 var right_arm: Node3D
 var torso: MeshInstance3D
 var head: MeshInstance3D
+var fishing_rod_model: Node3D
+var fish_spear_model: Node3D
+var tool_action := ""
+var tool_action_time := 0.0
 var time_passed := 0.0
 
 func _ready() -> void:
@@ -21,8 +25,11 @@ func _process(delta: float) -> void:
 
     var horizontal_speed := Vector2(actor.velocity.x, actor.velocity.z).length()
     var swimming := bool(actor.get("is_swimming"))
+    fishing_rod_model.visible = bool(actor.get("has_fishing_rod")) and not swimming
+    fish_spear_model.visible = bool(actor.get("has_fish_spear")) and swimming
     if swimming:
         _animate_swimming(delta, horizontal_speed)
+        _apply_tool_action(delta, true)
         return
     rotation.x = lerpf(rotation.x, 0.0, delta * 5.0)
     var moving := horizontal_speed > 0.15 and actor.is_on_floor()
@@ -55,6 +62,27 @@ func _process(delta: float) -> void:
         right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.28, delta * 5.0)
         left_arm.rotation.x = lerpf(left_arm.rotation.x, -0.45, delta * 5.0)
         right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.45, delta * 5.0)
+    _apply_tool_action(delta, false)
+
+func play_tool_action(action_name: String) -> void:
+    tool_action = action_name
+    tool_action_time = 0.9 if action_name == "fish_cast" else 0.55
+
+func _apply_tool_action(delta: float, swimming: bool) -> void:
+    if tool_action_time <= 0.0:
+        return
+    tool_action_time = maxf(0.0, tool_action_time - delta)
+    var progress := 1.0 - tool_action_time / (0.9 if tool_action == "fish_cast" else 0.55)
+    if tool_action == "fish_cast":
+        var cast_swing := sin(progress * PI)
+        right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.95 + cast_swing * 1.25, delta * 16.0)
+        right_arm.rotation.z = lerpf(right_arm.rotation.z, -0.18, delta * 12.0)
+    elif tool_action == "fish_spear":
+        var thrust := sin(progress * PI)
+        right_arm.rotation.x = lerpf(right_arm.rotation.x, (-0.82 if swimming else -0.65) - thrust * 0.42, delta * 18.0)
+        right_arm.rotation.z = lerpf(right_arm.rotation.z, -0.08, delta * 12.0)
+    if tool_action_time <= 0.0:
+        tool_action = ""
 
 func _animate_swimming(delta: float, horizontal_speed: float) -> void:
     var swim_phase := time_passed * (7.0 if horizontal_speed > 0.2 else 3.5) * animation_rate
@@ -92,6 +120,7 @@ func _build_character() -> void:
     right_arm = _pivot("RightArm", Vector3(0.34, 1.39, 0))
     _capsule("UpperArm", Vector3(0, -0.22, 0), 0.105, 0.46, shirt, right_arm)
     _capsule("RightHand", Vector3(0, -0.49, 0), 0.085, 0.18, skin, right_arm)
+    _build_hand_tools()
 
     left_leg = _pivot("LeftLeg", Vector3(-0.14, 0.77, 0))
     _capsule("Thigh", Vector3(0, -0.20, 0), 0.13, 0.43, pants, left_leg)
@@ -102,6 +131,71 @@ func _build_character() -> void:
     _capsule("Thigh", Vector3(0, -0.20, 0), 0.13, 0.43, pants, right_leg)
     _capsule("Shin", Vector3(0, -0.49, 0), 0.105, 0.38, pants, right_leg)
     _box("Boot", Vector3(0, -0.70, -0.055), Vector3(0.22, 0.14, 0.34), boots, right_leg)
+
+func _build_hand_tools() -> void:
+    var wood_material := _material(Color(0.36, 0.22, 0.11), 0.78)
+    var dark_material := _material(Color(0.12, 0.13, 0.14), 0.65)
+    var metal_material := _material(Color(0.58, 0.62, 0.66), 0.32)
+
+    fishing_rod_model = Node3D.new()
+    fishing_rod_model.name = "FishingRodModel"
+    fishing_rod_model.position = Vector3(0.0, -0.50, -0.10)
+    fishing_rod_model.rotation.x = deg_to_rad(62.0)
+    right_arm.add_child(fishing_rod_model)
+    var rod_shaft := MeshInstance3D.new()
+    var rod_mesh := CylinderMesh.new()
+    rod_mesh.top_radius = 0.012
+    rod_mesh.bottom_radius = 0.035
+    rod_mesh.height = 1.25
+    rod_shaft.mesh = rod_mesh
+    rod_shaft.position.y = -0.53
+    rod_shaft.material_override = wood_material
+    fishing_rod_model.add_child(rod_shaft)
+    var rod_grip := MeshInstance3D.new()
+    var grip_mesh := CylinderMesh.new()
+    grip_mesh.top_radius = 0.045
+    grip_mesh.bottom_radius = 0.045
+    grip_mesh.height = 0.28
+    rod_grip.mesh = grip_mesh
+    rod_grip.position.y = -0.98
+    rod_grip.material_override = dark_material
+    fishing_rod_model.add_child(rod_grip)
+    var fishing_line := MeshInstance3D.new()
+    var line_mesh := CylinderMesh.new()
+    line_mesh.top_radius = 0.003
+    line_mesh.bottom_radius = 0.003
+    line_mesh.height = 0.42
+    fishing_line.mesh = line_mesh
+    fishing_line.position = Vector3(0.0, 0.16, -0.16)
+    fishing_line.rotation.x = deg_to_rad(-24.0)
+    fishing_line.material_override = metal_material
+    fishing_rod_model.add_child(fishing_line)
+
+    fish_spear_model = Node3D.new()
+    fish_spear_model.name = "FishSpearModel"
+    fish_spear_model.position = Vector3(0.0, -0.50, -0.10)
+    fish_spear_model.rotation.x = deg_to_rad(70.0)
+    right_arm.add_child(fish_spear_model)
+    var spear_shaft := MeshInstance3D.new()
+    var spear_mesh := CylinderMesh.new()
+    spear_mesh.top_radius = 0.018
+    spear_mesh.bottom_radius = 0.042
+    spear_mesh.height = 1.42
+    spear_shaft.mesh = spear_mesh
+    spear_shaft.position.y = -0.58
+    spear_shaft.material_override = wood_material
+    fish_spear_model.add_child(spear_shaft)
+    var spear_tip := MeshInstance3D.new()
+    var tip_mesh := CylinderMesh.new()
+    tip_mesh.top_radius = 0.0
+    tip_mesh.bottom_radius = 0.075
+    tip_mesh.height = 0.24
+    spear_tip.mesh = tip_mesh
+    spear_tip.position.y = 0.25
+    spear_tip.material_override = metal_material
+    fish_spear_model.add_child(spear_tip)
+    fishing_rod_model.visible = false
+    fish_spear_model.visible = false
 
 func _material(color: Color, roughness: float) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
