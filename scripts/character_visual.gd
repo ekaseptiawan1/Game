@@ -10,6 +10,8 @@ var torso: MeshInstance3D
 var head: MeshInstance3D
 var fishing_rod_model: Node3D
 var fish_spear_model: Node3D
+var stowed_rod_model: Node3D
+var stowed_spear_model: Node3D
 var tool_action := ""
 var tool_action_time := 0.0
 var time_passed := 0.0
@@ -25,8 +27,12 @@ func _process(delta: float) -> void:
 
     var horizontal_speed := Vector2(actor.velocity.x, actor.velocity.z).length()
     var swimming := bool(actor.get("is_swimming"))
-    fishing_rod_model.visible = bool(actor.get("has_fishing_rod")) and not swimming
-    fish_spear_model.visible = bool(actor.get("has_fish_spear")) and swimming
+    var has_rod := bool(actor.get("has_fishing_rod"))
+    var has_spear := bool(actor.get("has_fish_spear"))
+    fishing_rod_model.visible = has_rod and not swimming
+    fish_spear_model.visible = has_spear and not swimming
+    stowed_rod_model.visible = has_rod and swimming
+    stowed_spear_model.visible = has_spear and swimming
     if swimming:
         _animate_swimming(delta, horizontal_speed)
         _apply_tool_action(delta, true)
@@ -62,6 +68,7 @@ func _process(delta: float) -> void:
         right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.28, delta * 5.0)
         left_arm.rotation.x = lerpf(left_arm.rotation.x, -0.45, delta * 5.0)
         right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.45, delta * 5.0)
+    _apply_carry_pose(delta, has_rod, has_spear, moving, phase)
     _apply_tool_action(delta, false)
 
 func play_tool_action(action_name: String) -> void:
@@ -196,6 +203,60 @@ func _build_hand_tools() -> void:
     fish_spear_model.add_child(spear_tip)
     fishing_rod_model.visible = false
     fish_spear_model.visible = false
+    stowed_rod_model = _create_stowed_tool("StowedRod", 1.25, wood_material, dark_material)
+    stowed_rod_model.position = Vector3(0.18, 1.12, 0.17)
+    stowed_rod_model.rotation = Vector3(deg_to_rad(-18.0), deg_to_rad(0.0), deg_to_rad(-24.0))
+    stowed_spear_model = _create_stowed_tool("StowedSpear", 1.42, wood_material, metal_material)
+    stowed_spear_model.position = Vector3(-0.18, 1.10, 0.18)
+    stowed_spear_model.rotation = Vector3(deg_to_rad(-12.0), deg_to_rad(0.0), deg_to_rad(20.0))
+    stowed_rod_model.visible = false
+    stowed_spear_model.visible = false
+
+func _create_stowed_tool(node_name: String, length: float, shaft_material: Material, end_material: Material) -> Node3D:
+    var holder := Node3D.new()
+    holder.name = node_name
+    add_child(holder)
+    var shaft := MeshInstance3D.new()
+    var shaft_mesh := CylinderMesh.new()
+    shaft_mesh.top_radius = 0.014
+    shaft_mesh.bottom_radius = 0.028
+    shaft_mesh.height = length
+    shaft.mesh = shaft_mesh
+    shaft.position.y = -length * 0.5
+    shaft.material_override = shaft_material
+    holder.add_child(shaft)
+    var end_piece := MeshInstance3D.new()
+    var end_mesh := SphereMesh.new()
+    end_mesh.radius = 0.045
+    end_mesh.height = 0.09
+    end_piece.mesh = end_mesh
+    end_piece.position.y = length * 0.5
+    end_piece.material_override = end_material
+    holder.add_child(end_piece)
+    return holder
+
+func _apply_carry_pose(delta: float, has_rod: bool, has_spear: bool, moving: bool, phase: float) -> void:
+    if not has_rod and not has_spear:
+        left_arm.rotation.x = lerp_angle(left_arm.rotation.x, 0.0, delta * 8.0)
+        left_arm.rotation.z = lerp_angle(left_arm.rotation.z, 0.0, delta * 8.0)
+        right_arm.rotation.z = lerp_angle(right_arm.rotation.z, 0.0, delta * 8.0)
+        return
+
+    var carry_bob := sin(phase * 2.0) * 0.035 if moving else 0.0
+    if has_rod:
+        # The left hand supports the middle of the rod while the right hand holds its grip.
+        left_arm.rotation.x = lerpf(left_arm.rotation.x, -0.72 + carry_bob, delta * 9.0)
+        left_arm.rotation.z = lerpf(left_arm.rotation.z, 0.48, delta * 9.0)
+        right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.42 + carry_bob, delta * 9.0)
+        right_arm.rotation.z = lerpf(right_arm.rotation.z, -0.12, delta * 9.0)
+        torso.rotation.x = lerpf(torso.rotation.x, -0.035, delta * 5.0)
+    elif has_spear:
+        # Both arms brace the spear in front of the body while moving.
+        left_arm.rotation.x = lerpf(left_arm.rotation.x, -0.92 + carry_bob, delta * 9.0)
+        left_arm.rotation.z = lerpf(left_arm.rotation.z, 0.38, delta * 9.0)
+        right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.78 + carry_bob, delta * 9.0)
+        right_arm.rotation.z = lerpf(right_arm.rotation.z, -0.16, delta * 9.0)
+        torso.rotation.x = lerpf(torso.rotation.x, -0.07, delta * 5.0)
 
 func _material(color: Color, roughness: float) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
