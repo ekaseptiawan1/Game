@@ -91,6 +91,8 @@ func play_tool_action(action_name: String) -> void:
             tool_action_time = 0.82
         "gather":
             tool_action_time = 0.95
+        "chest_open", "chest_close", "build", "campfire", "carry", "place", "store", "withdraw":
+            tool_action_time = 0.9
         _:
             tool_action_time = 0.55
 
@@ -98,7 +100,7 @@ func _apply_tool_action(delta: float, swimming: bool) -> void:
     if tool_action_time <= 0.0:
         return
     tool_action_time = maxf(0.0, tool_action_time - delta)
-    var action_duration := 0.9 if tool_action == "fish_cast" else (0.82 if tool_action == "chop" or tool_action == "mine" else (0.95 if tool_action == "gather" else 0.55))
+    var action_duration := 0.9 if tool_action == "fish_cast" or tool_action == "chest_open" or tool_action == "chest_close" or tool_action == "build" or tool_action == "campfire" or tool_action == "carry" or tool_action == "place" or tool_action == "store" or tool_action == "withdraw" else (0.82 if tool_action == "chop" or tool_action == "mine" else (0.95 if tool_action == "gather" else 0.55))
     var progress := clampf(1.0 - tool_action_time / action_duration, 0.0, 1.0)
     if tool_action == "fish_cast":
         var cast_swing := sin(progress * PI)
@@ -141,6 +143,31 @@ func _apply_tool_action(delta: float, swimming: bool) -> void:
         torso.rotation.x = lerp_angle(torso.rotation.x, -0.12 + anticipation * 0.22, blend)
         head.rotation.x = lerp_angle(head.rotation.x, 0.08, blend)
         position.y = lerpf(position.y, -0.035, blend)
+    elif tool_action == "chest_open" or tool_action == "chest_close" or tool_action == "store" or tool_action == "withdraw":
+        var reach := sin(progress * PI)
+        var blend := 1.0 - exp(-delta * 13.0)
+        left_leg.rotation.x = lerp_angle(left_leg.rotation.x, -0.42 * reach, blend)
+        right_leg.rotation.x = lerp_angle(right_leg.rotation.x, -0.38 * reach, blend)
+        torso.rotation.x = lerp_angle(torso.rotation.x, 0.32 * reach, blend)
+        left_arm.rotation.x = lerp_angle(left_arm.rotation.x, -0.88 * reach, blend)
+        right_arm.rotation.x = lerp_angle(right_arm.rotation.x, -1.02 * reach, blend)
+        left_arm.rotation.z = lerp_angle(left_arm.rotation.z, 0.24, blend)
+        right_arm.rotation.z = lerp_angle(right_arm.rotation.z, -0.20, blend)
+        head.rotation.x = lerp_angle(head.rotation.x, -0.12 * reach, blend)
+        position.y = lerpf(position.y, -0.08 * reach, blend)
+    elif tool_action == "build" or tool_action == "campfire" or tool_action == "carry" or tool_action == "place":
+        var work := sin(progress * PI)
+        var lift := sin(progress * PI * 2.0)
+        var blend := 1.0 - exp(-delta * 14.0)
+        left_leg.rotation.x = lerp_angle(left_leg.rotation.x, -0.28 * work, blend)
+        right_leg.rotation.x = lerp_angle(right_leg.rotation.x, -0.34 * work, blend)
+        torso.rotation.x = lerp_angle(torso.rotation.x, 0.24 * work, blend)
+        left_arm.rotation.x = lerp_angle(left_arm.rotation.x, -0.85 * work + lift * 0.12, blend)
+        right_arm.rotation.x = lerp_angle(right_arm.rotation.x, -0.92 * work - lift * 0.12, blend)
+        left_arm.rotation.z = lerp_angle(left_arm.rotation.z, 0.18, blend)
+        right_arm.rotation.z = lerp_angle(right_arm.rotation.z, -0.18, blend)
+        head.rotation.x = lerp_angle(head.rotation.x, -0.10 * work, blend)
+        position.y = lerpf(position.y, -0.045 * work, blend)
     if tool_action_time <= 0.0:
         tool_action = ""
 
