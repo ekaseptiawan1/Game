@@ -22,6 +22,11 @@ Prototipe game survival pulau 3D untuk Android, dibuat dengan Godot 4.
 - Animasi interaksi sumber daya: karakter berjongkok/berlutut saat mengambil makanan, mengayunkan kapak saat menebang pohon, dan melakukan gerakan pukulan alat saat menambang batu. Model kapak 3D sederhana terlihat di tangan ketika alat pengumpul dimiliki.
 - Animasi interaksi markas: karakter menunduk dan menjangkau peti saat membuka/menutupnya, dengan tutup peti bergerak halus. Karakter melakukan pose kerja saat membangun lantai, dinding, atau pintu, serta pose khusus saat memasang api unggun.
 - Animasi pemindahan inventaris: karakter membuat gerakan membawa barang ketika mengambil isi peti dan gerakan meletakkan/menyimpan barang ketika memasukkan seluruh inventaris ke peti.
+- Sistem pertarungan dasar: serangan kapak dan tombak ikan ke satwa liar dalam jangkauan, dengan cooldown dan nilai damage yang berbeda.
+- Satwa liar memiliki 100 HP, menerima hit dengan efek kilat singkat, terdorong menjauh, lalu menghilang dengan transisi sederhana saat HP habis.
+- Animasi prosedural untuk ayunan kapak, tusukan tombak, reaksi terkena serangan, dan gerakan menghindar.
+- Menghindar memakai 18 stamina, memiliki cooldown, dan memberi jendela singkat untuk menghindari damage dari sistem damage.
+- Kontrol PC: klik kiri untuk menyerang dan Q untuk menghindar. Android: tombol SERANG dan HINDAR pada kontrol layar.
 - Kamera first-person dan third-person.
 - Satwa liar sederhana berkeliaran di pulau dan menjauh saat pemain mendekat.
 - Semak buah liar yang dapat dipanen untuk menambah persediaan makanan.
