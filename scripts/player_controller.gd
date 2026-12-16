@@ -38,7 +38,8 @@ var active_save_slot := 1
 var world_name := "Pulau Baru"
 var total_playtime_seconds := 0.0
 var session_start_msec := 0
-var footstep_audio: AudioStreamPlayer
+var grass_footstep_audio: AudioStreamPlayer
+var sand_footstep_audio: AudioStreamPlayer
 var footstep_timer := 0.0
 var footstep_rng := RandomNumberGenerator.new()
 
@@ -165,13 +166,19 @@ func _physics_process(delta: float) -> void:
 
 func _create_footstep_audio() -> void:
     footstep_rng.randomize()
-    footstep_audio = AudioStreamPlayer.new()
-    footstep_audio.name = "FootstepAudio"
-    footstep_audio.stream = _make_footstep_stream()
-    footstep_audio.volume_db = -8.0
-    add_child(footstep_audio)
+    grass_footstep_audio = AudioStreamPlayer.new()
+    grass_footstep_audio.name = "GrassFootsteps"
+    grass_footstep_audio.stream = _make_footstep_stream("grass")
+    grass_footstep_audio.volume_db = -8.0
+    add_child(grass_footstep_audio)
 
-func _make_footstep_stream() -> AudioStreamWAV:
+    sand_footstep_audio = AudioStreamPlayer.new()
+    sand_footstep_audio.name = "SandFootsteps"
+    sand_footstep_audio.stream = _make_footstep_stream("sand")
+    sand_footstep_audio.volume_db = -8.0
+    add_child(sand_footstep_audio)
+
+func _make_footstep_stream(surface: String) -> AudioStreamWAV:
     var sample_rate := 22050
     var frame_count := int(sample_rate * 0.16)
     var bytes := PackedByteArray()
@@ -181,9 +188,11 @@ func _make_footstep_stream() -> AudioStreamWAV:
         var progress := float(index) / float(frame_count)
         var envelope := pow(1.0 - progress, 3.0)
         var noise := footstep_rng.randf_range(-1.0, 1.0)
-        low_component = lerpf(low_component, noise, 0.16)
-        var thump := sin(progress * PI * 7.0) * 0.22
-        var sample := clampf((noise * 0.42 + low_component * 0.5 + thump) * envelope * 0.48, -1.0, 1.0)
+        var filter_amount := 0.16 if surface == "grass" else 0.72
+        low_component = lerpf(low_component, noise, filter_amount)
+        var thump := sin(progress * PI * (6.0 if surface == "grass" else 10.0)) * (0.24 if surface == "grass" else 0.08)
+        var noise_mix := 0.32 if surface == "grass" else 0.78
+        var sample := clampf((noise * noise_mix + low_component * (1.0 - noise_mix) + thump) * envelope * 0.48, -1.0, 1.0)
         bytes.encode_s16(index * 2, int(sample * 32767.0))
     var stream := AudioStreamWAV.new()
     stream.format = AudioStreamWAV.FORMAT_16_BITS
@@ -197,9 +206,13 @@ func _update_footsteps(delta: float, direction: Vector3, speed: float) -> void:
         footstep_timer = 0.0
         return
     footstep_timer -= delta
-    if footstep_timer <= 0.0 and footstep_audio != null:
-        footstep_audio.pitch_scale = footstep_rng.randf_range(0.92, 1.08)
-        footstep_audio.play()
+    if footstep_timer <= 0.0:
+        var distance_from_center := Vector2(global_position.x, global_position.z).length()
+        var on_sand := distance_from_center >= 24.0
+        var active_audio := sand_footstep_audio if on_sand else grass_footstep_audio
+        if active_audio != null:
+            active_audio.pitch_scale = footstep_rng.randf_range(0.92, 1.08)
+            active_audio.play()
         footstep_timer = 0.34 if speed > walk_speed + 0.5 else 0.48
 
 func _gather_target() -> void:
