@@ -83,6 +83,10 @@ func _process(delta: float) -> void:
 func play_tool_action(action_name: String) -> void:
     tool_action = action_name
     match action_name:
+        "attack_hatchet", "attack_spear":
+            tool_action_time = 0.62
+        "hit", "dodge":
+            tool_action_time = 0.48
         "fish_cast":
             tool_action_time = 0.9
         "fish_spear":
@@ -100,9 +104,36 @@ func _apply_tool_action(delta: float, swimming: bool) -> void:
     if tool_action_time <= 0.0:
         return
     tool_action_time = maxf(0.0, tool_action_time - delta)
-    var action_duration := 0.9 if tool_action == "fish_cast" or tool_action == "chest_open" or tool_action == "chest_close" or tool_action == "build" or tool_action == "campfire" or tool_action == "carry" or tool_action == "place" or tool_action == "store" or tool_action == "withdraw" else (0.82 if tool_action == "chop" or tool_action == "mine" else (0.95 if tool_action == "gather" else 0.55))
+    var action_duration := 0.62 if tool_action == "attack_hatchet" or tool_action == "attack_spear" else (0.48 if tool_action == "hit" or tool_action == "dodge" else (0.9 if tool_action == "fish_cast" or tool_action == "chest_open" or tool_action == "chest_close" or tool_action == "build" or tool_action == "campfire" or tool_action == "carry" or tool_action == "place" or tool_action == "store" or tool_action == "withdraw" else (0.82 if tool_action == "chop" or tool_action == "mine" else (0.95 if tool_action == "gather" else 0.55)))))
     var progress := clampf(1.0 - tool_action_time / action_duration, 0.0, 1.0)
-    if tool_action == "fish_cast":
+    if tool_action == "attack_hatchet" or tool_action == "attack_spear":
+        var swing := sin(progress * PI)
+        var blend := 1.0 - exp(-delta * 22.0)
+        left_leg.rotation.x = lerp_angle(left_leg.rotation.x, -0.30, blend)
+        right_leg.rotation.x = lerp_angle(right_leg.rotation.x, -0.42, blend)
+        right_arm.rotation.x = lerp_angle(right_arm.rotation.x, (-1.10 + swing * 1.55) if tool_action == "attack_hatchet" else (-0.72 - swing * 0.72), blend)
+        right_arm.rotation.z = lerp_angle(right_arm.rotation.z, -0.20, blend)
+        left_arm.rotation.x = lerp_angle(left_arm.rotation.x, -0.62 - swing * 0.20, blend)
+        torso.rotation.x = lerp_angle(torso.rotation.x, -0.16 + swing * 0.24, blend)
+        torso.rotation.y = lerp_angle(torso.rotation.y, -0.18 if tool_action == "attack_hatchet" else 0.0, blend)
+    elif tool_action == "hit":
+        var recoil := sin(progress * PI)
+        var blend := 1.0 - exp(-delta * 18.0)
+        torso.rotation.x = lerp_angle(torso.rotation.x, -0.20 * recoil, blend)
+        torso.rotation.z = lerp_angle(torso.rotation.z, 0.16 * recoil, blend)
+        left_arm.rotation.x = lerp_angle(left_arm.rotation.x, -0.90 * recoil, blend)
+        right_arm.rotation.x = lerp_angle(right_arm.rotation.x, -0.82 * recoil, blend)
+        head.rotation.x = lerp_angle(head.rotation.x, 0.18 * recoil, blend)
+    elif tool_action == "dodge":
+        var roll := sin(progress * PI)
+        var blend := 1.0 - exp(-delta * 20.0)
+        torso.rotation.z = lerp_angle(torso.rotation.z, 0.38 * roll, blend)
+        torso.rotation.x = lerp_angle(torso.rotation.x, 0.28 * roll, blend)
+        left_leg.rotation.x = lerp_angle(left_leg.rotation.x, -0.82 * roll, blend)
+        right_leg.rotation.x = lerp_angle(right_leg.rotation.x, 0.72 * roll, blend)
+        left_arm.rotation.x = lerp_angle(left_arm.rotation.x, -0.72 * roll, blend)
+        right_arm.rotation.x = lerp_angle(right_arm.rotation.x, -0.72 * roll, blend)
+    elif tool_action == "fish_cast":
         var cast_swing := sin(progress * PI)
         var anticipation := sin(progress * PI * 0.5)
         right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.82 + cast_swing * 1.32, delta * 16.0)
