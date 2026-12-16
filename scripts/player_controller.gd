@@ -381,6 +381,8 @@ func _gather_target() -> void:
         return
     if target.is_in_group("storage_chests"):
         active_chest = target
+        character_visual.call("play_tool_action", "chest_open")
+        building_system.call("set_chest_open", active_chest, true)
         _refresh_chest_panel()
         survival_hud.call("open_chest")
         return
@@ -529,6 +531,7 @@ func _refresh_chest_panel() -> void:
 func _deposit_to_chest() -> void:
     if active_chest == null or not is_instance_valid(active_chest):
         return
+    character_visual.call("play_tool_action", "store")
     active_chest.set_meta("stored_wood", int(active_chest.get_meta("stored_wood", 0)) + wood)
     active_chest.set_meta("stored_stone", int(active_chest.get_meta("stored_stone", 0)) + stone)
     active_chest.set_meta("stored_food", int(active_chest.get_meta("stored_food", 0)) + food)
@@ -542,6 +545,7 @@ func _deposit_to_chest() -> void:
 func _withdraw_from_chest() -> void:
     if active_chest == null or not is_instance_valid(active_chest):
         return
+    character_visual.call("play_tool_action", "carry")
     wood += int(active_chest.get_meta("stored_wood", 0))
     stone += int(active_chest.get_meta("stored_stone", 0))
     food += int(active_chest.get_meta("stored_food", 0))
@@ -553,6 +557,9 @@ func _withdraw_from_chest() -> void:
     survival_hud.call("set_message", "Semua isi peti dipindahkan ke inventaris.")
 
 func _close_chest() -> void:
+    if active_chest != null and is_instance_valid(active_chest):
+        character_visual.call("play_tool_action", "chest_close")
+        building_system.call("set_chest_open", active_chest, false)
     active_chest = null
     survival_hud.call("close_chest")
 
@@ -561,7 +568,10 @@ func _select_building(piece_name: String) -> void:
     survival_hud.call("set_message", "Mode bangun: %s. Tekan G atau PASANG." % piece_name)
 
 func _place_building() -> void:
-    building_system.call("place_selected")
+    var selected_name := str(building_system.get("selected_piece"))
+    var placed := bool(building_system.call("place_selected"))
+    if placed:
+        character_visual.call("play_tool_action", "campfire" if selected_name == "Api unggun" else "build")
 
 func _update_inventory() -> void:
     survival_hud.call("set_inventory", wood, stone, food, has_hatchet, has_fishing_rod, has_fish_spear)
