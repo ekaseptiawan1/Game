@@ -408,14 +408,20 @@ func _catch_fish(target: Node) -> void:
             survival_hud.call("set_message", "Buat tombak ikan terlebih dahulu untuk menangkap ikan di bawah air.")
             return
         survival_hud.call("set_message", "Ikan berhasil ditangkap! +1 makanan.")
+        character_visual.call("play_tool_action", "fish_spear")
     else:
         if not has_fishing_rod:
             survival_hud.call("set_message", "Buat joran terlebih dahulu untuk memancing dari tepi pantai.")
             return
         survival_hud.call("set_message", "Umpan disambar! Kamu mendapatkan 1 ikan.")
+        character_visual.call("play_tool_action", "fish_cast")
     food += 1
     _spawn_fish_catch_effect(target.global_position)
-    target.queue_free()
+    var fish_school := target.get_parent()
+    if fish_school != null and fish_school.has_method("schedule_fish_respawn"):
+        fish_school.call("schedule_fish_respawn", target)
+    else:
+        target.queue_free()
     _update_inventory()
 
 func _spawn_fish_catch_effect(world_position: Vector3) -> void:
