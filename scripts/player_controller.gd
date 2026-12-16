@@ -57,6 +57,11 @@ var sand_footstep_audio: AudioStreamPlayer
 var swim_bubble_particles: CPUParticles3D
 var footstep_timer := 0.0
 var footstep_rng := RandomNumberGenerator.new()
+var combat_cooldown := 0.0
+var dodge_cooldown := 0.0
+var is_dodging := false
+var dodge_time := 0.0
+var dodge_direction := Vector3.ZERO
 
 func _ready() -> void:
     add_to_group("player")
@@ -74,6 +79,8 @@ func _ready() -> void:
     mobile_controls.connect("interact_requested", _gather_target)
     mobile_controls.connect("craft_requested", _craft_hatchet)
     mobile_controls.connect("inventory_requested", _toggle_inventory)
+    mobile_controls.connect("attack_requested", _attack_target)
+    mobile_controls.connect("dodge_requested", _dodge)
     survival_hud.connect("craft_requested", _craft_hatchet)
     survival_hud.connect("fishing_rod_requested", _craft_fishing_rod)
     survival_hud.connect("fish_spear_requested", _craft_fish_spear)
@@ -107,6 +114,12 @@ func _process(delta: float) -> void:
             _respawn_player()
         return
 
+    combat_cooldown = maxf(0.0, combat_cooldown - delta)
+    dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
+    if is_dodging:
+        dodge_time = maxf(0.0, dodge_time - delta)
+        if dodge_time <= 0.0:
+            is_dodging = false
     hunger = maxf(0.0, hunger - hunger_drain_rate * delta)
     if hunger <= 0.0:
         health = maxf(0.0, health - starvation_damage_rate * delta)
@@ -153,6 +166,10 @@ func _unhandled_input(event: InputEvent) -> void:
             _save_game()
         elif event.keycode == KEY_F9:
             _load_game()
+        elif event.keycode == KEY_Q:
+            _dodge()
+    if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+        _attack_target()
         elif event.keycode == KEY_ESCAPE:
             Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     if event is InputEventKey and event.keycode == KEY_CTRL:
@@ -165,6 +182,13 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
     if respawn_countdown >= 0.0:
         velocity = Vector3.ZERO
+        return
+    if is_dodging:
+        velocity.x = dodge_direction.x * 9.0
+        velocity.z = dodge_direction.z * 9.0
+        if not is_swimming and not is_on_floor():
+            velocity.y -= gravity * delta
+        move_and_slide()
         return
 
     var distance_from_center := Vector2(global_position.x, global_position.z).length()
@@ -406,6 +430,62 @@ func _gather_target() -> void:
         food += amount
     _update_inventory()
     survival_hud.call("set_message", "Mendapatkan %d %s." % [amount, str(gathered.get("name", kind))])
+
+func _attack_target() -> void:
+    if combat_cooldown > 0.0 or is_swimming:
+        return
+    if not has_hatchet and not has_fish_spear:
+        survival_hud.call("set_message", "Buat alat pengumpul atau tombak ikan untuk bertarung.")
+        return
+    combat_cooldown = 0.72
+    var center := camera.get_viewport().get_visible_rect().size * 0.5
+    var origin := camera.project_ray_origin(center)
+    var endpoint := origin + camera.project_ray_normal(center) * 3.2
+    var query := PhysicsRayQueryParameters3D.create(origin, endpoint)
+    query.collide_with_areas = true
+    query.exclude = [get_rid()]
+    var hit := get_world_3d().direct_space_state.intersect_ray(query)
+    if hit.is_empty():
+        character_visual.call("play_tool_action", "attack_spear" if has_fish_spear and not has_hatchet else "attack_hatchet")
+        survival_hud.call("set_message", "Serangan tidak mengenai sasaran.")
+        return
+    var target := hit.get("collider") as Node
+    if target != null and target.is_in_group("wildlife"):
+        var animal := target.get_parent()
+        var damage := 34.0 if has_fish_spear else 24.0
+        var attack_name := "attack_spear" if has_fish_spear and not has_hatchet else "attack_hatchet"
+        character_visual.call("play_tool_action", attack_name)
+        var direction := (animal.global_position - global_position).normalized()
+        if animal.has_method("receive_hit"):
+            animal.call("receive_hit", damage, direction)
+        survival_hud.call("set_message", "Serangan berhasil! Daya serang: %d." % int(damage))
+    else:
+        survival_hud.call("set_message", "Tidak ada satwa liar dalam jangkauan.")
+
+func _dodge() -> void:
+    if dodge_cooldown > 0.0 or is_swimming or stamina < 18.0:
+        survival_hud.call("set_message", "Menghindar belum siap atau stamina tidak cukup.")
+        return
+    var input_direction := Vector3(mobile_move.x, 0.0, mobile_move.y)
+    if input_direction.length_squared() < 0.01:
+        input_direction = -global_transform.basis.z
+    else:
+        input_direction = (global_transform.basis * input_direction).normalized()
+    dodge_direction = input_direction.normalized()
+    dodge_cooldown = 1.15
+    dodge_time = 0.28
+    is_dodging = true
+    stamina = maxf(0.0, stamina - 18.0)
+    character_visual.call("play_tool_action", "dodge")
+    survival_hud.call("set_message", "Menghindar!")
+
+func take_damage(amount: float) -> void:
+    if is_dodging or respawn_countdown >= 0.0:
+        return
+    health = maxf(0.0, health - maxf(0.0, amount))
+    character_visual.call("play_tool_action", "hit")
+    survival_hud.call("set_message", "Kamu terkena serangan! -%d HP." % int(amount))
+    _update_survival_hud()
 
 func _catch_fish(target: Node) -> void:
     if is_swimming:
