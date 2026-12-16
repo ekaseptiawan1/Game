@@ -28,6 +28,7 @@ var stamina_value_label: Label
 var swim_status_label: Label
 var oxygen_bar: ProgressBar
 var oxygen_value_label: Label
+var depth_value_label: Label
 var health_value_label: Label
 var hunger_value_label: Label
 var build_panel: PanelContainer
@@ -102,15 +103,22 @@ func _ready() -> void:
     oxygen_bar.show_percentage = false
     root.add_child(oxygen_bar)
 
+    depth_value_label = Label.new()
+    depth_value_label.position = Vector2(18, 200)
+    depth_value_label.text = "KEDALAMAN: 0 m"
+    depth_value_label.add_theme_color_override("font_color", Color(0.72, 0.92, 1.0))
+    depth_value_label.visible = false
+    root.add_child(depth_value_label)
+
     status_label = Label.new()
-    status_label.position = Vector2(18, 166)
+    status_label.position = Vector2(18, 226)
     status_label.add_theme_font_size_override("font_size", 16)
     status_label.add_theme_color_override("font_color", Color.WHITE)
     status_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
     root.add_child(status_label)
 
     hint_label = Label.new()
-    hint_label.position = Vector2(18, 214)
+    hint_label.position = Vector2(18, 250)
     hint_label.add_theme_font_size_override("font_size", 14)
     hint_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.65))
     hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -356,11 +364,13 @@ func set_stamina(value: float, swimming: bool) -> void:
     stamina_value_label.text = "STAMINA: %d%%" % int(round(value))
     swim_status_label.text = "BERENANG | LOMPAT: NAIK | CTRL/SELAM: MENYELAM" if swimming else ""
 
-func set_oxygen(value: float, submerged: bool) -> void:
+func set_oxygen(value: float, submerged: bool, depth: float) -> void:
     oxygen_bar.value = value
     oxygen_value_label.text = "OKSIGEN: %d%%" % int(round(value))
     oxygen_value_label.visible = submerged or value < 100.0
     oxygen_bar.visible = oxygen_value_label.visible
+    depth_value_label.visible = submerged
+    depth_value_label.text = "KEDALAMAN: %.1f m / 12 m" % depth
 
 func set_survival(health: float, hunger: float) -> void:
     health_bar.value = health
