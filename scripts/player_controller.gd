@@ -21,6 +21,11 @@ var first_person := false
 var mobile_move := Vector2.ZERO
 var mobile_sprint := false
 var mobile_jump_requested := false
+var mobile_dive_active := false
+var is_swimming := false
+var stamina := 100.0
+const WATER_LEVEL := -1.7
+const ISLAND_EDGE_RADIUS := 30.2
 var wood := 0
 var stone := 0
 var food := 0
@@ -52,6 +57,7 @@ func _ready() -> void:
     mobile_controls.connect("movement_changed", _on_mobile_movement_changed)
     mobile_controls.connect("look_changed", _on_mobile_look_changed)
     mobile_controls.connect("jump_requested", _on_mobile_jump_requested)
+    mobile_controls.connect("dive_changed", _on_mobile_dive_changed)
     mobile_controls.connect("sprint_changed", _on_mobile_sprint_changed)
     mobile_controls.connect("camera_toggle_requested", _on_camera_toggle_requested)
     mobile_controls.connect("interact_requested", _gather_target)
@@ -106,6 +112,7 @@ func _process(delta: float) -> void:
         velocity = Vector3.ZERO
         survival_hud.call("set_message", "Kondisi kritis! Kembali ke area awal...")
     _update_survival_hud()
+    survival_hud.call("set_stamina", stamina, is_swimming)
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo:
@@ -131,6 +138,8 @@ func _unhandled_input(event: InputEvent) -> void:
             _load_game()
         elif event.keycode == KEY_ESCAPE:
             Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    if event is InputEventKey and event.keycode == KEY_CTRL:
+        mobile_dive_active = event.pressed
     if event is InputEventMouseButton and event.pressed:
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -140,11 +149,56 @@ func _physics_process(delta: float) -> void:
     if respawn_countdown >= 0.0:
         velocity = Vector3.ZERO
         return
+
+    var distance_from_center := Vector2(global_position.x, global_position.z).length()
+    if not is_swimming and distance_from_center > ISLAND_EDGE_RADIUS and global_position.y < WATER_LEVEL + 0.05:
+        is_swimming = true
+        survival_hud.call("set_message", "Kamu masuk ke laut. LOMPAT untuk berenang ke atas, tahan CTRL/SELAM untuk menyelam.")
+    elif is_swimming and distance_from_center <= ISLAND_EDGE_RADIUS:
+        is_swimming = false
+        mobile_dive_active = false
+        survival_hud.call("set_message", "Kamu kembali ke daratan.")
+
+    var sprint_requested := mobile_sprint or Input.is_key_pressed(KEY_SHIFT)
+    var dive_requested := mobile_dive_active or Input.is_key_pressed(KEY_CTRL)
+    var swim_up_requested := Input.is_key_pressed(KEY_SPACE) or mobile_jump_requested
+    mobile_jump_requested = false
+
+    if is_swimming:
+        var swim_speed := 2.7
+        if sprint_requested and stamina > 0.0:
+            swim_speed = 4.0
+        if hunger <= 20.0:
+            swim_speed *= 0.75
+        if stamina <= 0.0:
+            swim_speed *= 0.65
+        if dive_requested and stamina > 0.0:
+            velocity.y = -2.4
+        elif swim_up_requested and stamina > 0.0:
+            velocity.y = 2.8
+        else:
+            var float_height := WATER_LEVEL - 1.15
+            var vertical_error := float_height - global_position.y
+            velocity.y = move_toward(velocity.y, clampf(vertical_error * 2.2, -1.2, 1.2), delta * 3.5)
+        var input_vector := Vector2.ZERO
+        input_vector.y -= float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
+        input_vector.y += float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))
+        input_vector.x -= float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
+        input_vector.x += float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))
+        input_vector = (input_vector + mobile_move).limit_length(1.0)
+        var swim_direction := (transform.basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
+        velocity.x = swim_direction.x * swim_speed
+        velocity.z = swim_direction.z * swim_speed
+        var stamina_cost := 7.0 if dive_requested else (5.0 if sprint_requested else 2.5)
+        stamina = maxf(0.0, stamina - stamina_cost * delta)
+        move_and_slide()
+        _update_swimming_hud()
+        return
+
     if not is_on_floor():
         velocity.y -= gravity * delta
     if (Input.is_key_pressed(KEY_SPACE) or mobile_jump_requested) and is_on_floor():
         velocity.y = jump_velocity
-    mobile_jump_requested = false
     var input_vector := Vector2.ZERO
     input_vector.y -= float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
     input_vector.y += float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))
@@ -152,7 +206,7 @@ func _physics_process(delta: float) -> void:
     input_vector.x += float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))
     input_vector = (input_vector + mobile_move).limit_length(1.0)
     var direction := (transform.basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
-    var speed := sprint_speed if mobile_sprint or Input.is_key_pressed(KEY_SHIFT) else walk_speed
+    var speed := sprint_speed if sprint_requested and stamina > 0.0 else walk_speed
     if hunger <= 20.0:
         speed *= 0.65
     if direction.length_squared() > 0.001:
@@ -161,8 +215,16 @@ func _physics_process(delta: float) -> void:
     else:
         velocity.x = move_toward(velocity.x, 0.0, walk_speed * 5.0 * delta)
         velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
+    if sprint_requested and direction.length_squared() > 0.001 and stamina > 0.0:
+        stamina = maxf(0.0, stamina - 12.0 * delta)
+    else:
+        stamina = minf(100.0, stamina + 9.0 * delta)
     move_and_slide()
     _update_footsteps(delta, direction, speed)
+    _update_swimming_hud()
+
+func _update_swimming_hud() -> void:
+    survival_hud.call("set_stamina", stamina, is_swimming)
 
 func _create_footstep_audio() -> void:
     footstep_rng.randomize()
@@ -353,6 +415,8 @@ func _update_survival_hud() -> void:
 func _respawn_player() -> void:
     global_position = spawn_position
     velocity = Vector3.ZERO
+    is_swimming = false
+    stamina = 100.0
     health = 60.0
     hunger = 40.0
     respawn_countdown = -1.0
@@ -380,6 +444,9 @@ func _on_mobile_look_changed(delta: Vector2) -> void:
 
 func _on_mobile_jump_requested() -> void:
     mobile_jump_requested = true
+
+func _on_mobile_dive_changed(active: bool) -> void:
+    mobile_dive_active = active
 
 func _on_mobile_sprint_changed(active: bool) -> void:
     mobile_sprint = active
