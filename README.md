@@ -13,8 +13,9 @@ Prototipe game survival pulau 3D untuk Android, dibuat dengan Godot 4.
 - Sistem oksigen saat menyelam: oksigen berkurang saat karakter berada di bawah permukaan, pulih ketika kembali ke permukaan, dan kesehatan berkurang perlahan jika oksigen habis. Karakter otomatis terdorong naik ketika oksigen habis.
 - Batas kedalaman menyelam sekitar 12 meter di bawah permukaan laut, dengan indikator oksigen dan kedalaman pada HUD.
 - Eksplorasi bawah laut dengan formasi karang dekoratif, cangkang mutiara yang dapat dikumpulkan untuk mendapatkan sumber daya, kawanan ikan kecil yang berenang berkelompok, dan rumput laut yang bergoyang mengikuti arus.
-- Sistem memancing non-grafis: buat joran dengan 4 kayu untuk menangkap ikan dari tepi pantai, atau tombak ikan dengan 2 kayu + 3 batu untuk menangkap ikan saat menyelam. Arahkan kamera ke ikan lalu tekan E/AMBIL.
-- Ikan yang berhasil ditangkap menambah 1 makanan ke inventaris; efek partikel berkilau memberi umpan balik visual. Makanan ikan dapat digunakan seperti buah untuk memulihkan rasa lapar.
+- Sistem memancing: buat joran dengan 4 kayu untuk menangkap ikan dari tepi pantai, atau tombak ikan dengan 2 kayu + 3 batu untuk menangkap ikan saat berenang/menyelam. Model 3D joran dan tombak tampil di tangan karakter pada kamera third-person.
+- Gerakan tangan memiliki animasi prosedural saat melempar kail atau melakukan gerakan tangkap dengan tombak. Ikan yang tertangkap menambah 1 makanan ke inventaris, disertai partikel berkilau dan teks animasi +1 IKAN.
+- Ikan yang ditangkap akan muncul kembali setelah sekitar 18–28 detik sehingga kawanan ikan dapat terus dipancing. Makanan ikan dapat digunakan seperti buah untuk memulihkan rasa lapar.
 - Animasi renang prosedural dengan gerakan tangan dan kaki, efek gelembung saat berada di air, serta permukaan laut bergerak dengan kilau dan pantulan warna sederhana.
 - Suara lingkungan dibuat secara prosedural: ambience hujan dan angin menyesuaikan cuaca, suara ombak lebih jelas saat pemain mendekati tepi pulau, suara gemuruh petir menyusul kilatan badai, serta variasi langkah kaki untuk rumput dan zona pantai.
 - Karakter survivor 3D prosedural dengan animasi idle, berjalan, berlari, dan melompat.
